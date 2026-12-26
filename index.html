@@ -3,1225 +3,2486 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>ditlab. — iOS Liquid Glass & Phoning DAW</title>
+<title>ditlab. — Studio Audio Minimalis</title>
+<meta name="claude:search" content="A compact mobile audio studio (DAW). Record your voice, arrange clips on a multitrack timeline, add effects, make drum beats and export a WAV mix. Yellow and green Y2K phone style with glass buttons. Similar to BandLab.">
 <style>
+  /* =========================================================================
+     1. DESIGN TOKENS (iOS 26 Liquid Glass & Phoning Minimalism)
+     ========================================================================= */
   :root {
-    --bg: #F5F7FA;
+    --canvas: #F5F7FA;
     --surface: #FFFFFF;
-    --surface-2: #EEF1F6;
+    --surface-2: #EEF2F6;
+    --glass: rgba(255, 255, 255, 0.84);
+    --glass-border: rgba(15, 23, 42, 0.10);
     --text: #0F172A;
-    --text-muted: #64748B;
+    --text-2: #475569;
+    --text-3: #94A3B8;
+    --border: #E2E8F0;
     --accent: #2557FF;
-    --accent-soft: rgba(37, 87, 255, 0.12);
-    --danger: #EF4444;
-    --border: rgba(15, 23, 42, 0.1);
-    --eq-bg: #EAE7E0;
-    --shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
-    --radius: 18px;
+    --accent-hover: #1D4ED8;
+    --accent-soft: #E0E7FF;
+    --rec: #EF4444;
+    --eq-stone: #EAE7E0;
+    --eq-ink: #1C1B18;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --header-w: 112px;
+    --lane-h: 78px;
+    --ruler-h: 34px;
   }
-  [data-theme="dark"] {
-    --bg: #0D0E12;
-    --surface: #171920;
-    --surface-2: #22252E;
+
+  body.dark {
+    --canvas: #0D0E12;
+    --surface: #1A1D24;
+    --surface-2: #242936;
+    --glass: rgba(26, 29, 36, 0.84);
+    --glass-border: rgba(248, 250, 252, 0.12);
     --text: #F8FAFC;
-    --text-muted: #94A3B8;
-    --accent: #4C78FF;
-    --accent-soft: rgba(76, 120, 255, 0.2);
-    --danger: #F87171;
-    --border: rgba(248, 250, 252, 0.1);
-    --eq-bg: #262522;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --text-2: #94A3B8;
+    --text-3: #64748B;
+    --border: #2A303E;
+    --accent: #3B82F6;
+    --accent-hover: #2563EB;
+    --accent-soft: rgba(59, 130, 246, 0.18);
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   }
+
+  @media (min-width: 768px) {
+    :root { --header-w: 152px; --lane-h: 84px; }
+  }
+
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
   html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--text);
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
     overflow: hidden;
+    background: var(--canvas);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
   }
+
   button, input, select, textarea { font-family: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: transparent; padding: 0; touch-action: manipulation; }
   .hidden { display: none !important; }
+  .num { font-variant-numeric: tabular-nums; }
+  .flex { display: flex; }
+  .flex-col { display: flex; flex-direction: column; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .justify-center { justify-content: center; }
+  .flex-1 { flex: 1 1 0%; min-width: 0; min-height: 0; }
+  .shrink-0 { flex-shrink: 0; }
+  .gap-1 { gap: 4px; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scroll-y { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
-  /* Layout */
-  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
-  header.topbar {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
-    gap: 8px; z-index: 20; flex-shrink: 0;
+  /* Monoline Icons */
+  .ico {
+    width: 20px; height: 20px; stroke: currentColor; fill: none;
+    stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
   }
-  .wordmark { font-weight: 800; font-size: 20px; letter-spacing: -0.5px; }
-  .wordmark span { color: var(--accent); }
-  .icon-btn, .pill-btn {
+  .ico-sm { width: 16px; height: 16px; }
+
+  /* Wordmark */
+  .wordmark {
+    font-size: 22px; font-weight: 800; letter-spacing: -0.04em;
+    color: var(--text); display: inline-flex; align-items: baseline; line-height: 1;
+    white-space: nowrap;
+  }
+  .wordmark .dot {
+    width: 5px; height: 5px; border-radius: 99px; background: var(--accent);
+    margin-left: 2px; display: inline-block;
+  }
+
+  /* Buttons */
+  .btn-primary {
+    background: var(--accent); color: #FFFFFF !important;
+    font-weight: 600; font-size: 13px; padding: 9px 16px; border-radius: 999px;
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-    border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(37, 87, 255, 0.25);
+    white-space: nowrap;
   }
-  .icon-btn { width: 38px; height: 38px; padding: 0; }
-  .pill-btn.primary { background: var(--accent); color: #FFFFFF; border-color: transparent; }
-  .pill-btn.danger { background: rgba(239,68,68,0.12); color: var(--danger); border-color: transparent; }
+  .btn-primary:active { background: var(--accent-hover); transform: scale(0.97); }
 
-  /* Library */
-  .lib-body { flex: 1; overflow-y: auto; padding: 20px 16px 100px; }
-  .proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 16px; }
+  .btn-soft {
+    background: var(--surface-2); color: var(--text);
+    border: 1px solid var(--border);
+    font-weight: 600; font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    white-space: nowrap;
+  }
+  .btn-soft:active { opacity: 0.85; transform: scale(0.97); }
+  .btn-soft.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    flex-shrink: 0;
+  }
+  .icon-btn:active { background: var(--surface-2); transform: scale(0.94); }
+
+  .icon-btn-flat {
+    width: 40px; height: 40px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text); flex-shrink: 0;
+  }
+  .icon-btn-flat:active { background: var(--surface-2); transform: scale(0.92); }
+  .icon-btn-flat.active { color: var(--accent); background: var(--accent-soft); }
+
+  /* =========================================================================
+     2. SCREENS & LIBRARY
+     ========================================================================= */
+  .screen {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    width: 100%; height: 100dvh; background: var(--canvas);
+  }
+  .shell { width: 100%; max-width: 960px; margin: 0 auto; }
+
+  .lib-header {
+    height: 62px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--glass-border); flex-shrink: 0;
+  }
+  .lib-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (min-width: 680px) { .lib-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
+
   .proj-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 14px; box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: column; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 12px;
+    display: flex; flex-direction: column; gap: 10px; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
   }
+  .proj-card:active { transform: scale(0.98); }
   .proj-thumb {
-    height: 76px; border-radius: 12px; background: var(--accent-soft);
-    display: flex; align-items: center; justify-content: center; color: var(--accent);
+    width: 100%; aspect-ratio: 16 / 10; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
   }
-  .proj-title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .proj-meta { font-size: 12px; color: var(--text-muted); }
 
-  /* Studio Switcher */
-  .segmented {
-    display: flex; background: var(--surface-2); border-radius: 12px; padding: 3px;
-    margin: 8px 16px; gap: 4px; flex-shrink: 0;
+  /* =========================================================================
+     3. STUDIO HEADER & SEGMENTED SWITCHER
+     ========================================================================= */
+  .studio-top {
+    height: 56px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--glass-border); flex-shrink: 0; z-index: 20;
   }
-  .segmented button {
-    flex: 1; border: none; background: transparent; padding: 7px 10px;
-    border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer;
+  .seg-switch {
+    display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
   }
-  .segmented button.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+  .seg-btn {
+    padding: 6px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    color: var(--text-2); transition: all 0.15s ease; white-space: nowrap;
+  }
+  .seg-btn.active { background: var(--surface); color: var(--accent); box-shadow: 0 2px 6px rgba(15,23,42,0.08); }
 
-  /* Timeline */
-  .studio-view { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
-  .timeline-toolbar {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 6px 16px 8px; font-size: 13px; font-weight: 600; color: var(--text-muted); flex-shrink: 0;
+  .studio-sub {
+    height: 40px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--canvas); border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 15;
   }
-  .timeline-wrap { flex: 1; display: flex; overflow: hidden; position: relative; background: var(--bg); }
+
+  /* =========================================================================
+     4. TOUCH TIMELINE & CENTER-LOCKED PLAYHEAD ("BENANG")
+     ========================================================================= */
+  .timeline-wrap {
+    flex: 1; display: flex; position: relative; overflow: hidden; background: var(--canvas);
+  }
   .track-headers {
-    width: 112px; flex-shrink: 0; border-right: 1px solid var(--border);
-    background: var(--surface); overflow-y: auto; z-index: 5;
+    width: var(--header-w); flex-shrink: 0; background: var(--surface);
+    border-right: 1px solid var(--border); overflow-y: auto; padding-bottom: 150px; z-index: 6;
   }
   .ruler-corner {
-    height: 30px; border-bottom: 1px solid var(--border); display: flex; align-items: center;
-    justify-content: space-between; padding: 0 8px; font-size: 11px; font-weight: 700; color: var(--text-muted);
+    height: var(--ruler-h); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 8px;
+    font-size: 10px; font-weight: 700; color: var(--text-2); background: var(--surface);
+    position: sticky; top: 0; z-index: 8;
   }
-  .track-hdr {
-    height: 82px; padding: 8px; border-bottom: 1px solid var(--border);
-    display: flex; flex-direction: column; justify-content: space-between;
+  .track-head {
+    height: var(--lane-h); border-bottom: 1px solid var(--border);
+    padding: 6px 8px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+    cursor: pointer; background: var(--surface);
   }
-  .track-hdr.selected { background: var(--accent-soft); }
-  .track-name-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-  .track-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .track-del-btn {
-    border: none; background: transparent; color: var(--danger); font-size: 14px;
-    font-weight: 700; cursor: pointer; padding: 0 4px; line-height: 1;
+  .track-head.selected { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .ms-btn {
+    width: 22px; height: 22px; border-radius: 6px; font-size: 10px; font-weight: 700;
+    background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border);
   }
-  .track-btns { display: flex; gap: 4px; }
-  .mini-btn {
-    flex: 1; border: 1px solid var(--border); background: var(--surface-2);
-    border-radius: 6px; font-size: 10px; font-weight: 700; padding: 4px 0; cursor: pointer;
-  }
-  .mini-btn.active { background: var(--accent); color: #fff; border-color: transparent; }
+  .ms-btn.m-on { background: var(--rec); color: #FFFFFF; border-color: var(--rec); }
+  .ms-btn.s-on { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
 
   .timeline-scroll {
-    flex: 1; overflow: auto; position: relative; touch-action: pan-x pan-y;
+    flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; position: relative;
+    padding-bottom: 150px; background: var(--canvas);
   }
-  .timeline-inner { position: relative; min-height: 100%; }
+  .timeline-canvas { position: relative; min-width: 2800px; min-height: 100%; }
   .ruler {
-    height: 30px; border-bottom: 1px solid var(--border); background: var(--surface);
-    position: sticky; top: 0; z-index: 4; display: flex; align-items: flex-end; cursor: pointer;
-  }
-  .ruler-tick {
-    position: absolute; bottom: 0; border-left: 1px solid var(--border);
-    height: 14px; padding-left: 4px; font-size: 10px; color: var(--text-muted); user-select: none;
+    height: var(--ruler-h); position: sticky; top: 0; z-index: 10;
+    background: var(--surface); border-bottom: 1px solid var(--border); cursor: pointer;
   }
   .lane {
-    height: 82px; border-bottom: 1px solid var(--border); position: relative;
+    height: var(--lane-h); border-bottom: 1px solid var(--border); position: relative;
+    background-image: linear-gradient(to right, var(--border) 1px, transparent 1px);
   }
-  .clip {
-    position: absolute; top: 10px; height: 62px; border-radius: 12px;
-    background: var(--accent); color: #fff; padding: 4px 8px;
-    display: flex; flex-direction: column; justify-content: space-between;
-    user-select: none; touch-action: none; cursor: grab; overflow: hidden;
-    box-shadow: 0 4px 12px rgba(37, 87, 255, 0.28);
-  }
-  .clip.selected { outline: 2px solid #0F172A; outline-offset: 2px; }
-  [data-theme="dark"] .clip.selected { outline-color: #FFFFFF; }
-  .clip-label { font-size: 10px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; }
-  .clip canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.85; pointer-events: none; }
-  .trim-handle {
-    position: absolute; top: 50%; transform: translateY(-50%); width: 16px; height: 34px;
-    background: #FFFFFF; border: 2px solid var(--accent); border-radius: 999px;
-    z-index: 5; cursor: ew-resize; display: none;
-  }
-  .clip.selected .trim-handle { display: block; }
-  .trim-handle.left { left: -6px; }
-  .trim-handle.right { right: -6px; }
-
   .playhead {
     position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent);
-    z-index: 8; pointer-events: none;
+    z-index: 18; pointer-events: none;
   }
   .playhead::before {
-    content: ""; position: absolute; top: 0; left: -6px; width: 14px; height: 14px;
-    background: var(--accent); border-radius: 50%; border: 2px solid #fff;
+    content: ''; position: absolute; top: 0; left: -5px; width: 12px; height: 12px;
+    border-radius: 99px; background: var(--accent); border: 2px solid var(--surface);
   }
 
+  /* Clips & Circular Trim Handles */
+  .clip {
+    position: absolute; top: 6px; bottom: 6px; border-radius: 14px;
+    overflow: visible; cursor: grab; display: flex; flex-direction: column;
+    border: 2px solid transparent; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+    z-index: 4; touch-action: none;
+  }
+  .clip.selected { border-color: var(--accent); z-index: 8; }
+  .clip-inner {
+    flex: 1; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden;
+    position: relative;
+  }
+  .clip-label {
+    font-size: 10px; font-weight: 700; padding: 2px 8px; color: #FFFFFF;
+    background: rgba(15, 23, 42, 0.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .trim-handle {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 24px; height: 36px; border-radius: 99px;
+    background: #FFFFFF; border: 2.5px solid var(--accent);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);
+    display: none; align-items: center; justify-content: center;
+    z-index: 12; touch-action: none; cursor: ew-resize;
+  }
+  .trim-handle::after {
+    content: ''; width: 2px; height: 12px; border-radius: 2px; background: var(--accent);
+  }
+  .clip.selected .trim-handle { display: flex; }
+  .trim-left { left: -12px; }
+  .trim-right { right: -12px; }
+
+  .fade-in-tri, .fade-out-tri {
+    position: absolute; top: 0; bottom: 0; pointer-events: none; z-index: 3;
+  }
+  .fade-in-tri { left: 0; background: linear-gradient(to bottom right, rgba(15,23,42,0.5) 49%, transparent 50%); }
+  .fade-out-tri { right: 0; background: linear-gradient(to bottom left, rgba(15,23,42,0.5) 49%, transparent 50%); }
+
+  /* Empty State */
   .empty-state {
-    position: absolute; inset: 30px 0 0 0; display: flex; flex-direction: column;
+    position: absolute; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; text-align: center; padding: 24px;
-    color: var(--text-muted); gap: 10px;
+    z-index: 15; pointer-events: none;
+  }
+  .empty-state button { pointer-events: auto; }
+
+  /* =========================================================================
+     5. LYRICS & SETTINGS PANELS
+     ========================================================================= */
+  .studio-panel {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: var(--canvas); padding: 16px 16px 110px;
+  }
+  .lyrics-area {
+    width: 100%; min-height: calc(100dvh - 220px); resize: none;
+    background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 17px; line-height: 1.75; font-weight: 500;
+    user-select: text; -webkit-user-select: text;
+  }
+  .set-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+    padding: 14px; margin-bottom: 12px;
+  }
+  .set-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .set-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .set-row:first-child { padding-top: 0; }
+  .toggle-sw {
+    position: relative; width: 44px; height: 26px; border-radius: 99px;
+    background: var(--border); transition: background 0.18s ease; flex-shrink: 0;
+  }
+  .toggle-sw.on { background: var(--accent); }
+  .toggle-sw::after {
+    content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+    border-radius: 99px; background: #FFFFFF; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    transition: transform 0.18s ease;
+  }
+  .toggle-sw.on::after { transform: translateX(18px); }
+  .bpm-btn {
+    width: 44px; height: 44px; border-radius: 14px; font-size: 22px; font-weight: 600;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+  }
+  .bpm-btn:active { background: var(--accent-soft); color: var(--accent); }
+  .sel-pill {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 12px; padding: 7px 10px; font-size: 13px; font-weight: 600; outline: none;
   }
 
-  /* Docked Clip Action Bar */
+  /* =========================================================================
+     6. DOCK-ALIGNED CLIP ACTION BAR & TRANSPORT
+     ========================================================================= */
   .clip-action-bar {
     position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%);
-    z-index: 60; display: flex; align-items: center; gap: 6px; padding: 6px 10px;
-    border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
-    box-shadow: var(--shadow); max-width: calc(100vw - 20px); overflow-x: auto;
+    z-index: 60; display: flex; align-items: center; gap: 4px; padding: 5px 8px;
+    max-width: calc(100vw - 16px); overflow-x: auto; -webkit-overflow-scrolling: touch;
+    background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--glass-border); border-radius: 999px;
+    box-shadow: var(--shadow);
   }
   .clip-action-bar button {
-    border: none; background: transparent; padding: 7px 10px; border-radius: 999px;
-    font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; color: var(--text);
+    padding: 7px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    color: var(--text); white-space: nowrap; flex-shrink: 0;
   }
   .clip-action-bar button:active { background: var(--surface-2); }
-  .clip-action-bar button.danger { color: var(--danger); }
-  .clip-action-bar button.close-x {
-    background: var(--surface-2); width: 26px; height: 26px; padding: 0;
+  .clip-action-bar .btn-danger { color: var(--rec); }
+  .clip-action-bar .btn-close {
+    width: 28px; height: 28px; padding: 0; font-size: 16px;
+    background: var(--surface-2); color: var(--text-2);
     display: inline-flex; align-items: center; justify-content: center;
   }
 
-  /* Transport Dock */
-  .transport {
-    position: fixed; left: 16px; right: 16px; bottom: 16px; height: 60px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
-    box-shadow: var(--shadow); display: flex; align-items: center; justify-content: space-around;
-    z-index: 50; padding: 0 8px;
+  .transport-wrap {
+    position: fixed; bottom: max(12px, env(safe-area-inset-bottom));
+    left: 50%; transform: translateX(-50%);
+    width: min(calc(100vw - 24px), 440px); z-index: 50;
   }
-  .tr-btn {
-    width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent;
-    color: var(--text); display: inline-flex; align-items: center; justify-content: center;
-    cursor: pointer; font-size: 18px;
+  .transport-dock {
+    height: 62px; padding: 0 12px; border-radius: 999px;
+    background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow);
+    display: flex; align-items: center; justify-content: space-between;
   }
-  .tr-btn.rec { background: var(--danger); color: #fff; }
-  .tr-btn.rec.recording { animation: pulse 1s infinite; }
-  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
-  .tr-btn.active { color: var(--accent); background: var(--accent-soft); }
+  .rec-btn {
+    width: 46px; height: 46px; border-radius: 999px;
+    background: var(--rec); color: #FFFFFF;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+    flex-shrink: 0;
+  }
+  .rec-btn.live { animation: pulseRec 1.1s infinite; }
+  @keyframes pulseRec {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+    50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+  }
 
-  /* Lyrics & Settings Panels */
-  .panel-scroll { flex: 1; overflow-y: auto; padding: 16px 16px 100px; }
-  textarea.lyrics-area {
-    width: 100%; min-height: 60vh; border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 16px; background: var(--surface); font-size: 15px; line-height: 1.6; resize: none;
+  /* =========================================================================
+     7. VERTICAL VOICE RECORDING MODE
+     ========================================================================= */
+  .vrec-screen {
+    position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column;
+    background: var(--canvas); color: var(--text);
   }
-  .card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 14px; margin-bottom: 12px;
+  .vrec-canvas-wrap {
+    flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; background: var(--canvas);
   }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; }
-  .row + .row { border-top: 1px solid var(--border); }
+  .vrec-center-line {
+    position: absolute; top: 0; bottom: 0; left: 50%; width: 2px;
+    transform: translateX(-50%); background: var(--accent); z-index: 2;
+  }
+  .vrec-wave-col {
+    position: relative; z-index: 3; width: 96%; height: 84%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .vrec-banner {
+    margin: 0 14px 10px; padding: 10px 12px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 12px; color: var(--text-2);
+  }
+  .vrec-controls {
+    padding: 10px 14px calc(18px + env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 12px;
+  }
 
-  /* Modals / Bottom Sheets */
-  .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
-    z-index: 100; display: flex; align-items: flex-end; justify-content: center;
+  /* =========================================================================
+     8. SHEETS, FX STUDIO, MIXER & TOAST
+     ========================================================================= */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 80;
+    background: rgba(15, 23, 42, 0.42);
+    display: flex; align-items: flex-end; justify-content: center;
   }
+  @media (min-width: 680px) { .backdrop { align-items: center; } }
   .sheet {
-    width: 100%; max-width: 520px; max-height: 85vh; overflow-y: auto;
-    background: var(--surface); border-radius: 24px 24px 0 0; padding: 18px 18px 28px;
-    box-shadow: 0 -10px 30px rgba(0,0,0,0.18);
+    width: 100%; max-width: 560px; max-height: 88dvh;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px 24px 0 0; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.18);
   }
-  .sheet-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-  .sheet-title { font-size: 17px; font-weight: 800; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .tile-btn {
-    border: 1px solid var(--border); background: var(--surface-2); border-radius: 14px;
-    padding: 12px; text-align: left; font-weight: 700; font-size: 13px; cursor: pointer;
+  @media (min-width: 680px) { .sheet { border-radius: 24px; } }
+  .sheet-head {
+    padding: 14px 18px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
   }
-  .eq-box {
-    background: var(--eq-bg); border-radius: 14px; padding: 12px; margin-top: 8px;
-    display: flex; justify-content: space-between; gap: 6px;
+  .sheet-title { font-size: 16px; font-weight: 700; color: var(--text); }
+  .sheet-body { padding: 14px 18px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; flex: 1; }
+
+  .card-list {
+    background: var(--canvas); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
   }
-  .eq-band { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; font-size: 10px; }
-  .eq-band input[type="range"] { writing-mode: bt-lr; -webkit-appearance: slider-vertical; width: 20px; height: 90px; }
-  .toast {
-    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
-    background: #0F172A; color: #fff; padding: 8px 16px; border-radius: 999px;
-    font-size: 12px; font-weight: 600; z-index: 200; box-shadow: var(--shadow);
+  .list-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 14px; border-bottom: 1px solid var(--border); width: 100%; text-align: left;
+    background: var(--surface);
   }
+  .list-row:last-child { border-bottom: none; }
+  .list-row:active { background: var(--surface-2); }
+
+  .tab-strip {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; -webkit-overflow-scrolling: touch;
+  }
+  .tab-pill {
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border);
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .tab-pill.active { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+  .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .preset-tile {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 10px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; text-align: left;
+  }
+  .preset-art {
+    width: 100%; aspect-ratio: 1 / 1; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: #FFFFFF;
+  }
+  .search-input {
+    width: 100%; padding: 10px 14px; border-radius: 12px;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    font-size: 14px; outline: none; margin-bottom: 10px;
+    user-select: text; -webkit-user-select: text;
+  }
+  .quick-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .quick-tile {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; color: var(--text);
+  }
+
+  .fx-card {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 14px;
+  }
+  .fx-card.stone {
+    background: var(--eq-stone); color: var(--eq-ink); border-color: rgba(28, 27, 24, 0.14);
+  }
+  .fx-card.stone .btn-soft { background: rgba(28,27,24,0.08); color: var(--eq-ink); border-color: rgba(28,27,24,0.16); }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 5px;
+    border-radius: 99px; background: var(--border); outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; border-radius: 99px;
+    background: var(--accent); border: 2px solid #FFFFFF; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+
+  .mixer-strip {
+    width: 94px; flex-shrink: 0; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+
+  #toast {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    z-index: 100; padding: 8px 16px; border-radius: 999px;
+    background: #0F172A; color: #FFFFFF; font-size: 12px; font-weight: 600;
+    box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  body.dark #toast { background: #F8FAFC; color: #0F172A; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
 
-<div id="toast" class="toast hidden"></div>
+<div id="toast">Siap</div>
+<input id="file-audio" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a" class="hidden" />
 
-<!-- LIBRARY SCREEN -->
-<section id="libraryScreen" class="screen">
-  <header class="topbar">
-    <div class="wordmark">ditlab<span>.</span></div>
-    <div style="display:flex;gap:8px;align-items:center;">
-      <button type="button" class="icon-btn" id="themeToggleBtn" title="Ganti Tema">◐</button>
-      <button type="button" class="pill-btn primary" id="newProjectBtn">+ Proyek Baru</button>
+<!-- 1. LIBRARY SCREEN -->
+<section id="screen-library" class="screen">
+  <header class="lib-header">
+    <div class="wordmark">ditlab<span class="dot"></span></div>
+    <div class="flex items-center gap-2">
+      <button id="btn-theme" class="icon-btn" onclick="toggleTheme()" title="Ganti Tema" aria-label="Ganti Tema">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="btn-primary" onclick="createNewProject()">+ Proyek Baru</button>
     </div>
   </header>
-  <div class="lib-body">
-    <h2 style="margin:0;font-size:24px;font-weight:800;">Proyek</h2>
-    <div id="projectGrid" class="proj-grid"></div>
+
+  <main class="flex-1 scroll-y" style="padding:18px 16px 40px;">
+    <div class="shell">
+      <div class="flex items-center justify-between" style="margin-bottom:14px;">
+        <h1 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.02em;">Proyek Kamu</h1>
+        <span id="lib-count" class="num" style="font-size:12px;font-weight:600;color:var(--text-2);">0 proyek</span>
+      </div>
+      <div id="lib-grid" class="lib-grid"></div>
+      <div id="lib-empty" style="text-align:center;padding:64px 20px;">
+        <div style="font-size:16px;font-weight:700;margin-bottom:6px;">Belum ada proyek</div>
+        <div style="font-size:13px;color:var(--text-2);margin-bottom:18px;">Mulai dari studio kosong dan rekam suara aslimu.</div>
+        <button class="btn-primary" onclick="createNewProject()">+ Buat Proyek Baru</button>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- 2. STUDIO SCREEN -->
+<section id="screen-studio" class="screen hidden">
+  <header class="studio-top">
+    <div class="flex items-center gap-2" style="min-width:0;">
+      <button class="icon-btn" onclick="exitStudio()" title="Kembali" aria-label="Kembali">
+        <svg class="ico" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <div id="proj-title" class="truncate" style="font-size:15px;font-weight:700;max-width:108px;">Proyek</div>
+    </div>
+
+    <div class="seg-switch" role="tablist" aria-label="Tab Studio">
+      <button id="seg-timeline" class="seg-btn active" onclick="setStudioTab('timeline')">Timeline</button>
+      <button id="seg-lyrics" class="seg-btn" onclick="setStudioTab('lyrics')">Lirik</button>
+      <button id="seg-settings" class="seg-btn" onclick="setStudioTab('settings')">Atur</button>
+    </div>
+
+    <div class="flex items-center gap-1 shrink-0">
+      <button class="btn-soft" style="padding:6px 10px;" onclick="openMixer()">Mixer</button>
+      <button class="icon-btn" onclick="openModal('modal-export')" title="Ekspor" aria-label="Ekspor">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="studio-sub">
+    <span id="timecode" class="num" style="font-size:13px;font-weight:700;color:var(--text);">00:00.0</span>
+    <div class="flex items-center gap-2">
+      <span id="sub-meta" class="num" style="font-size:11px;font-weight:600;color:var(--text-2);">120 BPM · C Major</span>
+      <button class="btn-soft active" onclick="openFxSheet()">FX</button>
+    </div>
+  </div>
+
+  <!-- Tab A: Timeline -->
+  <div id="view-timeline" class="timeline-wrap">
+    <aside class="track-headers">
+      <div class="ruler-corner">
+        <span>TRACK</span>
+        <button onclick="openModal('modal-add-track')" style="color:var(--accent);font-size:18px;font-weight:700;line-height:1;">+</button>
+      </div>
+      <div id="headers-list"></div>
+      <div style="padding:10px 8px;">
+        <button class="btn-soft" style="width:100%;" onclick="openModal('modal-add-track')">+ Track</button>
+      </div>
+    </aside>
+
+    <div id="tl-scroll" class="timeline-scroll" onclick="deselectClipIfEmpty(event)">
+      <div id="tl-canvas" class="timeline-canvas">
+        <div id="ruler" class="ruler" onclick="event.stopPropagation();scrubRuler(event);deselectClip();">
+          <div id="ruler-ticks"></div>
+        </div>
+        <div id="lanes-list"></div>
+        <div id="playhead" class="playhead" style="left:0px;"></div>
+      </div>
+    </div>
+
+    <div id="studio-empty" class="empty-state">
+      <div style="font-size:17px;font-weight:800;margin-bottom:6px;color:var(--text);">Studio kosong</div>
+      <div style="font-size:13px;color:var(--text-2);max-width:250px;margin-bottom:18px;">Tambahkan track pertama untuk mulai merekam, memotong, atau menggeser clip.</div>
+      <button class="btn-primary" onclick="openModal('modal-add-track')">+ Tambah Track</button>
+    </div>
+
+    <button id="btn-sounds-shortcut" class="icon-btn" style="position:absolute;right:14px;bottom:92px;z-index:25;width:44px;height:44px;background:var(--accent);color:#FFFFFF;border:none;box-shadow:var(--shadow);" onclick="openModal('modal-sounds')" title="Sounds">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    </button>
+  </div>
+
+  <!-- Tab B: Lirik -->
+  <div id="view-lyrics" class="studio-panel hidden">
+    <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:8px;">Lirik &amp; Catatan Proyek</div>
+    <textarea id="lyrics-input" class="lyrics-area" placeholder="Tulis lirik atau catatan aransemen di sini... Tersimpan otomatis saat mengetik." oninput="saveLyrics()"></textarea>
+  </div>
+
+  <!-- Tab C: Pengaturan -->
+  <div id="view-settings" class="studio-panel hidden">
+    <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:8px;">Pengaturan Proyek</div>
+    <div class="set-card">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Tempo (BPM)</div>
+      <div class="flex items-center justify-between gap-2" style="margin-bottom:10px;">
+        <button class="bpm-btn" onclick="adjustBpm(-1)">−</button>
+        <div id="set-bpm-val" class="num" style="font-size:32px;font-weight:800;">120</div>
+        <button class="bpm-btn" onclick="adjustBpm(1)">+</button>
+      </div>
+      <button class="btn-soft" style="width:100%;" onclick="tapTempo()">Tap Tempo</button>
+    </div>
+
+    <div class="set-card">
+      <div class="set-row">
+        <span style="font-size:14px;font-weight:600;">Time Signature</span>
+        <select id="set-ts" class="sel-pill" onchange="saveProjectSettings()">
+          <option value="4/4">4/4</option>
+          <option value="3/4">3/4</option>
+          <option value="6/8">6/8</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <span style="font-size:14px;font-weight:600;">Project Key</span>
+        <select id="set-key" class="sel-pill" onchange="saveProjectSettings()">
+          <option>C Major</option><option>A Minor</option><option>G Major</option><option>E Minor</option>
+          <option>D Major</option><option>B Minor</option><option>F Major</option><option>D Minor</option>
+          <option>Bb Major</option><option>G Minor</option><option>Eb Major</option><option>C Minor</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:700;color:var(--text-2);margin:14px 0 8px;">Pengaturan Studio</div>
+    <div class="set-card">
+      <div class="set-row">
+        <span style="font-size:14px;font-weight:600;">Tampilkan Shortcut Sounds</span>
+        <button id="sw-sounds" class="toggle-sw on" onclick="toggleSetting('showSounds')"></button>
+      </div>
+      <div class="set-row">
+        <span style="font-size:14px;font-weight:600;">Count In</span>
+        <select id="set-countin" class="sel-pill" onchange="saveProjectSettings()">
+          <option value="0">Off</option>
+          <option value="1">1 Bar</option>
+          <option value="2">2 Bar</option>
+        </select>
+      </div>
+      <div class="set-row" style="flex-direction:column;align-items:stretch;">
+        <div class="flex justify-between" style="font-size:14px;font-weight:600;margin-bottom:6px;">
+          <span>Volume Metronom</span><span id="set-metro-val" class="num">45%</span>
+        </div>
+        <input id="set-metro-slider" type="range" min="0" max="100" step="1" value="45" oninput="saveProjectSettings()" />
+      </div>
+      <div class="set-row">
+        <div>
+          <div style="font-size:14px;font-weight:600;">MIDI Overdub</div>
+          <div style="font-size:11px;color:var(--text-2);">Gabungkan rekaman MIDI baru</div>
+        </div>
+        <button id="sw-overdub" class="toggle-sw" onclick="toggleSetting('midiOverdub')"></button>
+      </div>
+      <div class="set-row">
+        <div>
+          <div style="font-size:14px;font-weight:600;">Quantize MIDI (1/16)</div>
+          <div style="font-size:11px;color:var(--text-2);">Rapikan ketukan not ke grid 1/16</div>
+        </div>
+        <button id="sw-quantize" class="toggle-sw" onclick="toggleSetting('quantizeMidi')"></button>
+      </div>
+      <div class="set-row">
+        <span style="font-size:14px;font-weight:600;">Perangkat Input</span>
+        <select id="set-input-dev" class="sel-pill" style="max-width:170px;" onchange="saveProjectSettings()">
+          <option value="default">Default Sistem</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dock-Aligned Clip Action Bar (Hidden by default) -->
+  <div id="clip-bar" class="clip-action-bar hidden" onclick="event.stopPropagation()" onpointerdown="event.stopPropagation()">
+    <button class="btn-danger" onclick="clipDelete()">Hapus</button>
+    <button onclick="clipSplit()">Potong</button>
+    <button onclick="clipDuplicate()">Duplikat</button>
+    <button onclick="openModal('modal-clip-more')">Lainnya</button>
+    <button class="btn-close" onclick="deselectClip()" aria-label="Tutup">×</button>
+  </div>
+
+  <!-- Transport Dock -->
+  <div class="transport-wrap">
+    <footer class="transport-dock">
+      <button id="btn-undo" class="icon-btn-flat" onclick="doUndo()" title="Undo" style="opacity:0.4;">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+      </button>
+      <button class="icon-btn-flat" onclick="rewind()" title="Ke Awal">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16Z"/><path d="M5 19V5"/></svg>
+      </button>
+      <button id="btn-rec" class="rec-btn" onclick="handleRecordPress()" title="Rekam Vokal / Audio">
+        <svg style="width:15px;height:15px;fill:#FFFFFF;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>
+      </button>
+      <button id="btn-play" class="icon-btn-flat" onclick="togglePlay()" title="Play / Pause">
+        <svg id="play-ico" class="ico" style="fill:currentColor;stroke:none;" viewBox="0 0 24 24"><path d="M7 5v14l12-7Z"/></svg>
+      </button>
+      <button id="btn-redo" class="icon-btn-flat" onclick="doRedo()" title="Redo" style="opacity:0.4;">
+        <svg class="ico" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+      </button>
+      <button id="btn-metro" class="icon-btn-flat" onclick="toggleMetro()" title="Metronom">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M5 20 10.5 4h3L19 20Z"/><path d="m12 18 5-10"/></svg>
+      </button>
+    </footer>
   </div>
 </section>
 
-<!-- STUDIO SCREEN -->
-<section id="studioScreen" class="screen hidden">
-  <header class="topbar">
-    <button type="button" class="icon-btn" id="backToLibBtn" title="Kembali">‹</button>
-    <div id="studioTitle" style="font-weight:800;font-size:15px;flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Proyek 1</div>
-    <div style="display:flex;gap:6px;">
-      <button type="button" class="pill-btn" id="openMixerBtn">Mixer</button>
-      <button type="button" class="pill-btn" id="openExportBtn">Ekspor</button>
+<!-- 2B. VERTICAL VOICE RECORDING SCREEN -->
+<section id="screen-vrec" class="vrec-screen hidden">
+  <header class="studio-top">
+    <div class="flex items-center gap-2">
+      <svg class="ico" style="color:var(--rec);" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+      <span style="font-size:15px;font-weight:700;">Vokal / Audio</span>
     </div>
+    <span id="vrec-timer" class="num" style="font-size:13px;font-weight:700;color:var(--text-2);">00:00.0</span>
+    <button class="icon-btn" onclick="closeVerticalRec()" aria-label="Tutup">
+      <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
   </header>
 
-  <div class="segmented" id="studioTabs">
-    <button type="button" data-tab="timeline" class="active">Timeline</button>
-    <button type="button" data-tab="lyrics">Lirik</button>
-    <button type="button" data-tab="settings">Pengaturan</button>
+  <div class="vrec-canvas-wrap">
+    <div class="vrec-center-line"></div>
+    <div class="vrec-wave-col">
+      <canvas id="vrec-canvas" style="width:100%;height:100%;"></canvas>
+    </div>
   </div>
 
-  <!-- TIMELINE TAB -->
-  <div id="tabTimeline" class="studio-view">
-    <div class="timeline-toolbar">
-      <span id="timeDisplay">00:00.0</span>
-      <span id="bpmBadge">120 BPM</span>
-      <button type="button" class="pill-btn" id="openFxBtn" style="padding:5px 12px;font-size:12px;">FX Rack</button>
+  <div id="vrec-hp-banner" class="vrec-banner">
+    <span>Gunakan headphone agar audio track lain tidak bocor ke mikrofon.</span>
+    <button class="btn-soft active" style="padding:4px 10px;font-size:11px;" onclick="document.getElementById('vrec-hp-banner').classList.add('hidden')">Mengerti</button>
+  </div>
+
+  <div class="vrec-controls">
+    <div class="flex items-center justify-between gap-2 scroll-x">
+      <button class="btn-soft" onclick="openFxSheet()">+ FX</button>
+      <button id="vrec-autopitch-btn" class="btn-soft" onclick="toggleAutoPitch()">AutoPitch</button>
+      <button id="vrec-denoise-btn" class="btn-soft" onclick="toggleVrecDenoise()">Denoise</button>
+      <button id="vrec-mon-btn" class="btn-soft" onclick="toggleMonitoring()">Monitor</button>
     </div>
-    <div class="timeline-wrap">
-      <div class="track-headers" id="trackHeaders">
-        <div class="ruler-corner"><span>TRACK</span><button type="button" id="addTrackQuick" style="border:none;background:none;font-weight:800;color:var(--accent);cursor:pointer;">+</button></div>
-        <div id="trackHeaderList"></div>
+    <div class="flex items-center justify-between">
+      <button class="icon-btn" onclick="rewind()" title="Ke Awal">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16Z"/><path d="M5 19V5"/></svg>
+      </button>
+      <button id="vrec-btn-rec" class="rec-btn" style="width:58px;height:58px;" onclick="toggleRecord()" title="Rekam">
+        <svg style="width:20px;height:20px;fill:#FFFFFF;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>
+      </button>
+      <button class="btn-primary" onclick="closeVerticalRec()">Selesai</button>
+    </div>
+  </div>
+</section>
+
+<!-- 3. MODALS & SHEETS -->
+<div id="modal-add-track" class="backdrop hidden" onclick="if(event.target===this)closeModal('modal-add-track')">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span class="sheet-title">Track Baru</span>
+      <button class="btn-soft" onclick="closeModal('modal-add-track')">Tutup</button>
+    </div>
+    <div class="sheet-body">
+      <div class="card-list">
+        <button class="list-row" onclick="addTrack('vocal',true)">
+          <div><div style="font-size:14px;font-weight:700;">Vokal / Audio</div><div style="font-size:12px;color:var(--text-2);">Rekam dengan AutoPitch + FX</div></div>
+          <span class="btn-soft active">Pilih</span>
+        </button>
+        <button class="list-row" onclick="addTrack('guitar')">
+          <div><div style="font-size:14px;font-weight:700;">Gitar</div><div style="font-size:12px;color:var(--text-2);">Track gitar dengan Amp + FX</div></div>
+          <span class="btn-soft">Tambah</span>
+        </button>
+        <button class="list-row" onclick="addTrack('bass')">
+          <div><div style="font-size:14px;font-weight:700;">Bass</div><div style="font-size:12px;color:var(--text-2);">Bentuk karakter low-end kamu</div></div>
+          <span class="btn-soft">Tambah</span>
+        </button>
+        <button class="list-row" onclick="addTrack('looper')">
+          <div><div style="font-size:14px;font-weight:700;">Looper</div><div style="font-size:12px;color:var(--text-2);">Susun beat &amp; loop cepat</div></div>
+          <span class="btn-soft">Tambah</span>
+        </button>
+        <button class="list-row" onclick="addTrack('midi')">
+          <div><div style="font-size:14px;font-weight:700;">Virtual Instruments (MIDI)</div><div style="font-size:12px;color:var(--text-2);">Synth, Piano, &amp; Lead</div></div>
+          <span class="btn-soft">Tambah</span>
+        </button>
+        <button class="list-row" onclick="addTrack('sampler')">
+          <div><div style="font-size:14px;font-weight:700;">Sampler (16-Pad)</div><div style="font-size:12px;color:var(--text-2);">Ubah suara apa pun jadi instrumen</div></div>
+          <span class="btn-soft">Tambah</span>
+        </button>
+        <button class="list-row" onclick="addTrack('drum')">
+          <div><div style="font-size:14px;font-weight:700;">Drum Machine (16-Step)</div><div style="font-size:12px;color:var(--text-2);">Buat ketukan drum dalam hitungan detik</div></div>
+          <span class="btn-soft">Tambah</span>
+        </button>
+        <button class="list-row" onclick="closeModal('modal-add-track');openModal('modal-sounds')">
+          <div><div style="font-size:14px;font-weight:700;">Palette AI</div><div style="font-size:12px;color:var(--text-2);">Temukan loop yang cocok</div></div>
+          <span class="btn-soft active">Jelajahi</span>
+        </button>
       </div>
-      <div class="timeline-scroll" id="timelineScroll">
-        <div class="timeline-inner" id="timelineInner">
-          <div class="ruler" id="ruler"></div>
-          <div id="lanesContainer"></div>
-          <div class="playhead" id="playhead" style="left:0px;"></div>
-          <div id="emptyStudio" class="empty-state">
-            <div style="font-weight:800;color:var(--text);font-size:16px;">Studio kosong</div>
-            <div style="font-size:13px;max-width:240px;">Tambahkan track pertama untuk mulai merekam, memotong, atau menggeser audio.</div>
-            <button type="button" class="pill-btn primary" id="emptyAddTrackBtn">+ Tambah Track</button>
+      <div class="quick-3">
+        <button class="quick-tile" onclick="closeModal('modal-add-track');document.getElementById('file-audio').click()">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          Impor Audio
+        </button>
+        <button class="quick-tile" onclick="closeModal('modal-add-track');openModal('modal-sounds')">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          Sounds
+        </button>
+        <button class="quick-tile" onclick="closeModal('modal-add-track');openModal('modal-beats')">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 10h2v4H8zM14 10h2v4h-2z"/></svg>
+          Beats
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-sounds" class="backdrop hidden" onclick="if(event.target===this)closeModal('modal-sounds')">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title">Sounds &amp; Loop</span><button class="btn-soft" onclick="closeModal('modal-sounds')">Tutup</button></div>
+    <div class="sheet-body">
+      <div class="card-list">
+        <button class="list-row" onclick="insertDemoLoop('Pad Ambient','midi')"><div><div style="font-size:14px;font-weight:700;">Pad Ambient (4 Bar)</div><div style="font-size:12px;color:var(--text-2);">C Major · Loop atmosfer</div></div><span class="btn-soft active">Pakai</span></button>
+        <button class="list-row" onclick="insertDemoLoop('Bass Synth','bass')"><div><div style="font-size:14px;font-weight:700;">Bass Synth Groove</div><div style="font-size:12px;color:var(--text-2);">120 BPM · Punchy sub</div></div><span class="btn-soft active">Pakai</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-beats" class="backdrop hidden" onclick="if(event.target===this)closeModal('modal-beats')">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title">Template Beats Cepat</span><button class="btn-soft" onclick="closeModal('modal-beats')">Tutup</button></div>
+    <div class="sheet-body">
+      <div class="card-list">
+        <button class="list-row" onclick="insertDemoLoop('Beat Pop 4/4','drum')"><div><div style="font-size:14px;font-weight:700;">Beat Pop 4/4</div><div style="font-size:12px;color:var(--text-2);">Kick-snare standar 120 BPM</div></div><span class="btn-soft active">Tambah</span></button>
+        <button class="list-row" onclick="insertDemoLoop('Beat Lo-Fi','drum')"><div><div style="font-size:14px;font-weight:700;">Beat Lo-Fi Santai</div><div style="font-size:12px;color:var(--text-2);">Swing ringan 88 BPM</div></div><span class="btn-soft active">Tambah</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-clip-more" class="backdrop hidden" onclick="if(event.target===this)closeModal('modal-clip-more')">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title">Edit Clip Lainnya</span><button class="btn-soft" onclick="closeModal('modal-clip-more')">Tutup</button></div>
+    <div class="sheet-body">
+      <div class="card-list">
+        <button class="list-row" onclick="closeModal('modal-clip-more');openGainSheet()"><span style="font-size:14px;font-weight:600;">Gain</span><span class="num" style="font-size:12px;color:var(--text-2);">dB</span></button>
+        <button class="list-row" onclick="closeModal('modal-clip-more');clipNormalize()"><span style="font-size:14px;font-weight:600;">Normalize</span><span style="font-size:12px;color:var(--accent);">Otomatis</span></button>
+        <button class="list-row" onclick="closeModal('modal-clip-more');openTransposeSheet()"><span style="font-size:14px;font-weight:600;">Transpose</span><span class="num" style="font-size:12px;color:var(--text-2);">st</span></button>
+        <button class="list-row" onclick="closeModal('modal-clip-more');openStretchSheet()"><span style="font-size:14px;font-weight:600;">Timestretch</span><span class="num" style="font-size:12px;color:var(--text-2);">×</span></button>
+        <button class="list-row" onclick="closeModal('modal-clip-more');clipShift()"><span style="font-size:14px;font-weight:600;">Shift</span><span style="font-size:12px;color:var(--text-2);">+0.25 bar</span></button>
+        <button class="list-row" onclick="closeModal('modal-clip-more');openFadeSheet()"><span style="font-size:14px;font-weight:600;">Fade</span><span style="font-size:12px;color:var(--text-2);">In / Out</span></button>
+        <button class="list-row" onclick="closeModal('modal-clip-more');clipApplyDenoise()"><span style="font-size:14px;font-weight:600;">Denoise</span><span style="font-size:12px;color:var(--accent);">Bersihkan</span></button>
+        <button class="list-row" onclick="closeModal('modal-clip-more');clipReverse()"><span style="font-size:14px;font-weight:600;">Reverse</span><span style="font-size:12px;color:var(--text-2);">Balik audio</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-fade" class="backdrop hidden" onclick="if(event.target===this)closeModal('modal-fade')">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title">Fade In / Out</span><button class="btn-soft" onclick="closeModal('modal-fade')">Selesai</button></div>
+    <div class="sheet-body">
+      <div class="card-list" style="padding:14px;">
+        <div class="flex justify-between" style="font-size:13px;font-weight:600;margin-bottom:6px;"><span>Fade In</span><span id="fi-val" class="num">0.0s</span></div>
+        <input id="fi-slider" type="range" min="0" max="2" step="0.05" value="0" oninput="updateFade()" style="margin-bottom:16px;" />
+        <div class="flex justify-between" style="font-size:13px;font-weight:600;margin-bottom:6px;"><span>Fade Out</span><span id="fo-val" class="num">0.0s</span></div>
+        <input id="fo-slider" type="range" min="0" max="2" step="0.05" value="0" oninput="updateFade()" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-transpose" class="backdrop hidden" onclick="if(event.target===this)closeModal('modal-transpose')">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title">Transpose Clip</span><button class="btn-soft" onclick="closeModal('modal-transpose')">Selesai</button></div>
+    <div class="sheet-body">
+      <div class="card-list" style="padding:14px;">
+        <div class="flex justify-between" style="font-size:13px;font-weight:600;margin-bottom:10px;"><span>Semitone</span><span id="tr-val" class="num">0 st</span></div>
+        <input id="tr-slider" type="range" min="-12" max="12" step="1" value="0" oninput="updateTranspose()" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-gain" class="backdrop hidden" onclick="if(event.target===this)closeModal('modal-gain')">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title">Gain Clip</span><button class="btn-soft" onclick="closeModal('modal-gain')">Selesai</button></div>
+    <div class="sheet-body">
+      <div class="card-list" style="padding:14px;">
+        <div class="flex justify-between" style="font-size:13px;font-weight:600;margin-bottom:8px;"><span>Gain</span><span id="gain-val" class="num">0 dB</span></div>
+        <input id="gain-slider" type="range" min="-18" max="12" step="1" value="0" oninput="updateGain()" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-stretch" class="backdrop hidden" onclick="if(event.target===this)closeModal('modal-stretch')">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title">Timestretch</span><button class="btn-soft" onclick="closeModal('modal-stretch')">Selesai</button></div>
+    <div class="sheet-body">
+      <div class="card-list" style="padding:14px;">
+        <div class="flex justify-between" style="font-size:13px;font-weight:600;margin-bottom:8px;"><span>Kecepatan</span><span id="stretch-val" class="num">1.00×</span></div>
+        <input id="stretch-slider" type="range" min="0.5" max="2" step="0.05" value="1" oninput="updateStretch()" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-fx" class="backdrop hidden" onclick="if(event.target===this)closeModal('modal-fx')">
+  <div class="sheet" style="max-height:92dvh;">
+    <div class="sheet-head">
+      <span class="sheet-title" id="fx-sheet-title">FX Studio</span>
+      <button class="btn-soft" onclick="closeModal('modal-fx')">Tutup</button>
+    </div>
+    <div class="sheet-body">
+      <div class="tab-strip">
+        <button id="fx-mode-chain" class="tab-pill active" onclick="setFxTab('chain')">Rantai FX</button>
+        <button id="fx-mode-presets" class="tab-pill" onclick="setFxTab('presets')">Preset Saya</button>
+        <button id="fx-mode-browse" class="tab-pill" onclick="setFxTab('browse')">Pustaka Efek</button>
+      </div>
+
+      <div id="fx-pane-chain">
+        <div class="set-card">
+          <div class="flex justify-between" style="font-size:12px;font-weight:700;margin-bottom:6px;">
+            <span>Blend Master (Dry / Wet)</span><span id="fx-blend-val" class="num">100%</span>
           </div>
+          <input id="fx-blend-slider" type="range" min="0" max="100" step="1" value="100" oninput="updateMasterBlend(this.value)" />
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- LYRICS TAB -->
-  <div id="tabLyrics" class="panel-scroll hidden">
-    <textarea id="lyricsInput" class="lyrics-area" placeholder="Tulis lirik atau catatan lagu di sini..."></textarea>
-  </div>
-
-  <!-- SETTINGS TAB -->
-  <div id="tabSettings" class="panel-scroll hidden">
-    <div class="card">
-      <div class="row">
-        <strong>Tempo (BPM)</strong>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" class="icon-btn" id="bpmMinus">−</button>
-          <span id="bpmVal" style="min-width:40px;text-align:center;font-weight:700;">120</span>
-          <button type="button" class="icon-btn" id="bpmPlus">+</button>
-          <button type="button" class="pill-btn" id="tapTempoBtn">Tap</button>
+        <div class="flex items-center justify-between" style="margin-bottom:10px;">
+          <button class="btn-soft active" onclick="setFxTab('browse')">+ Tambah Modul</button>
+          <button class="btn-soft" onclick="saveCurrentPreset()">Simpan Preset</button>
         </div>
+        <div id="fx-active-list" class="flex-col gap-2"></div>
       </div>
-      <div class="row">
-        <strong>Tangga Nada (Key)</strong>
-        <select id="keySelect" class="pill-btn">
-          <option>C Major</option><option>G Major</option><option>D Major</option>
-          <option>A Minor</option><option>E Minor</option><option>F Major</option>
-        </select>
-      </div>
-      <div class="row">
-        <strong>Birama</strong>
-        <select id="sigSelect" class="pill-btn">
-          <option>4/4</option><option>3/4</option><option>6/8</option>
-        </select>
-      </div>
-      <div class="row">
-        <strong>Count-In</strong>
-        <select id="countInSelect" class="pill-btn">
-          <option value="0">Mati</option><option value="1">1 Bar</option><option value="2">2 Bar</option>
-        </select>
-      </div>
-      <div class="row">
-        <strong>Volume Metronom</strong>
-        <input type="range" id="metroVol" min="0" max="1" step="0.05" value="0.3" />
-      </div>
-      <div class="row">
-        <strong>Quantize</strong>
-        <select id="quantizeSelect" class="pill-btn">
-          <option value="0">Off</option><option value="0.25">1/16</option><option value="0.5">1/8</option><option value="1">1/4</option>
-        </select>
-      </div>
-      <div class="row">
-        <strong>Mode Gelap</strong>
-        <button type="button" class="pill-btn" id="darkModeSettingBtn">Ubah Tema</button>
-      </div>
-    </div>
-  </div>
 
-  <!-- DOCKED CLIP ACTION BAR -->
-  <div id="clipActionBar" class="clip-action-bar hidden">
-    <button type="button" data-act="split">Potong</button>
-    <button type="button" data-act="duplicate">Duplikat</button>
-    <button type="button" data-act="fade">Fade</button>
-    <button type="button" data-act="transpose">Transpose</button>
-    <button type="button" data-act="more">Lainnya</button>
-    <button type="button" data-act="delete" class="danger">Hapus</button>
-    <button type="button" data-act="close" class="close-x" aria-label="Tutup">×</button>
-  </div>
+      <div id="fx-pane-presets" class="hidden">
+        <div id="fx-presets-grid" class="preset-grid"></div>
+        <button class="btn-primary" style="width:100%;margin-top:14px;" onclick="saveCurrentPreset()">+ Buat Preset Baru</button>
+      </div>
 
-  <!-- TRANSPORT BAR -->
-  <nav class="transport">
-    <button type="button" class="tr-btn" id="undoBtn" title="Undo">↩</button>
-    <button type="button" class="tr-btn" id="rewindBtn" title="Ke Awal">⏮</button>
-    <button type="button" class="tr-btn rec" id="recordBtn" title="Rekam">●</button>
-    <button type="button" class="tr-btn" id="playBtn" title="Putar">▶</button>
-    <button type="button" class="tr-btn" id="redoBtn" title="Redo">↪</button>
-    <button type="button" class="tr-btn" id="metroBtn" title="Metronom">△</button>
-  </nav>
-</section>
-
-<!-- ADD TRACK MODAL -->
-<div id="addTrackModal" class="modal-backdrop hidden">
-  <div class="sheet">
-    <div class="sheet-hdr"><span class="sheet-title">Tambah Track</span><button type="button" class="icon-btn" data-close="addTrackModal">×</button></div>
-    <div class="grid-2">
-      <button type="button" class="tile-btn" data-add-type="Vokal">🎤 Voice / Audio</button>
-      <button type="button" class="tile-btn" data-add-type="Gitar">🎸 Gitar / Bass</button>
-      <button type="button" class="tile-btn" data-add-type="Drum">🥁 Drum Machine</button>
-      <button type="button" class="tile-btn" data-add-type="Sampler">🎛 Sampler</button>
-      <button type="button" class="tile-btn" id="importAudioBtn">📁 Impor Audio</button>
-    </div>
-    <input type="file" id="audioFileInput" accept="audio/*" class="hidden" />
-  </div>
-</div>
-
-<!-- CLIP MORE MODAL -->
-<div id="clipMoreModal" class="modal-backdrop hidden">
-  <div class="sheet">
-    <div class="sheet-hdr"><span class="sheet-title">Edit Clip Lainnya</span><button type="button" class="icon-btn" data-close="clipMoreModal">×</button></div>
-    <div class="row"><span>Gain</span><input type="range" id="clipGainSlider" min="0" max="2" step="0.05" value="1" /></div>
-    <div class="row"><span>Fade In / Out (dtk)</span><input type="range" id="clipFadeSlider" min="0" max="3" step="0.1" value="0" /></div>
-    <div class="row"><span>Transpose (semitone)</span><input type="range" id="clipTransposeSlider" min="-12" max="12" step="1" value="0" /></div>
-    <div class="row">
-      <button type="button" class="pill-btn" id="clipReverseBtn">Reverse</button>
-      <button type="button" class="pill-btn" id="clipNormalizeBtn">Normalize</button>
-      <button type="button" class="pill-btn danger" id="clipDeleteModalBtn">Hapus Clip</button>
+      <div id="fx-pane-browse" class="hidden">
+        <input id="fx-search" class="search-input" type="search" placeholder="Cari efek (EQ, Gater, Chorus, Comp...)" oninput="renderFxCatalog()" />
+        <div id="fx-cat-strip" class="tab-strip"></div>
+        <div id="fx-catalog-list" class="card-list"></div>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- FX RACK MODAL -->
-<div id="fxModal" class="modal-backdrop hidden">
+<div id="modal-mixer" class="backdrop hidden" onclick="if(event.target===this)closeModal('modal-mixer')">
   <div class="sheet">
-    <div class="sheet-hdr"><span class="sheet-title">FX Rack</span><button type="button" class="icon-btn" data-close="fxModal">×</button></div>
-    <div class="card">
-      <div class="row"><strong>Denoise</strong><input type="checkbox" id="fxDenoise" /></div>
-      <div class="row"><strong>Reverb Mix</strong><input type="range" id="fxReverb" min="0" max="1" step="0.05" value="0" /></div>
-      <div class="row"><strong>Delay Feedback</strong><input type="range" id="fxDelay" min="0" max="0.8" step="0.05" value="0" /></div>
-      <div class="row"><strong>Compressor</strong><input type="checkbox" id="fxComp" /></div>
-    </div>
-    <strong style="font-size:13px;">Graphic EQ (Warm Stone)</strong>
-    <div class="eq-box" id="eqBox"></div>
-  </div>
-</div>
-
-<!-- MIXER MODAL -->
-<div id="mixerModal" class="modal-backdrop hidden">
-  <div class="sheet">
-    <div class="sheet-hdr">
+    <div class="sheet-head">
       <span class="sheet-title">Mixer</span>
-      <div style="display:flex;gap:6px;">
-        <button type="button" class="pill-btn primary" id="autoMixBtn">AutoMix</button>
-        <button type="button" class="icon-btn" data-close="mixerModal">×</button>
+      <div class="flex items-center gap-2">
+        <button class="btn-soft active" onclick="runAutoMix()">AutoMix</button>
+        <button class="btn-soft" onclick="closeModal('modal-mixer')">Tutup</button>
       </div>
     </div>
-    <div id="mixerList"></div>
+    <div class="sheet-body">
+      <div id="mixer-channels" class="flex gap-3 scroll-x" style="padding-bottom:8px;"></div>
+    </div>
   </div>
 </div>
 
-<!-- EXPORT MODAL -->
-<div id="exportModal" class="modal-backdrop hidden">
+<div id="modal-export" class="backdrop hidden" onclick="if(event.target===this)closeModal('modal-export')">
   <div class="sheet">
-    <div class="sheet-hdr"><span class="sheet-title">Ekspor Proyek</span><button type="button" class="icon-btn" data-close="exportModal">×</button></div>
-    <div class="grid-2">
-      <button type="button" class="tile-btn" id="exportWavBtn">🎧 Ekspor WAV (16-bit)</button>
-      <button type="button" class="tile-btn" id="exportJsonBtn">📄 Ekspor JSON</button>
+    <div class="sheet-head"><span class="sheet-title">Ekspor &amp; Cadangan</span><button class="btn-soft" onclick="closeModal('modal-export')">Tutup</button></div>
+    <div class="sheet-body">
+      <div class="card-list">
+        <button class="list-row" onclick="exportWav()">
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--accent);">Ekspor Mixdown WAV (16-bit PCM)</div>
+            <div style="font-size:12px;color:var(--text-2);">Render seluruh audio track lengkap dengan FX &amp; Fade</div>
+          </div>
+        </button>
+        <button class="list-row" onclick="exportJson()">
+          <div>
+            <div style="font-size:14px;font-weight:600;">Cadangkan Proyek (.json)</div>
+            <div style="font-size:12px;color:var(--text-2);">Simpan struktur track, pengaturan FX, dan metadata</div>
+          </div>
+        </button>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const STORAGE_KEY = 'ditlab_ios_projects_v1';
+const STORE_KEY = 'ditlab_ios_v5';
+const THEME_KEY = 'ditlab_ios_theme_v5';
+const PRESETS_KEY = 'ditlab_ios_presets_v5';
+const PALETTE = ['#2557FF', '#12B76A', '#F59E0B', '#EF4444', '#7C3AED', '#06B6D4'];
 
-  let audioCtx = null;
-  let state = {
-    projects: [],
-    currentProjectId: null,
-    selectedTrackId: null,
-    selectedClipId: null,
-    playhead: 0,
-    pps: 72, // pixels per second
-    isPlaying: false,
-    isRecording: false,
-    metroOn: false,
-    history: [],
-    redoStack: []
+const FX_CATS = ['Semua', 'Recommended', 'One Knobs', 'Polish', 'Amps & Cabs', 'Compressor', 'Limiter', 'EQ', 'Reverb/Delay', 'Modulation'];
+const FX_CATALOG = [
+  { id:'denoise', cat:'Polish', name:'Denoise', desc:'Redam noise latar & rumble mikrofon', params:[{k:'freq',l:'High-Pass',min:40,max:320,step:5,v:110,u:'Hz'}] },
+  { id:'graphic_eq', cat:'EQ', name:'Graphic EQ', desc:'Equalizer 3-band matte warm stone', stone:true, params:[
+    {k:'low',l:'Low (180Hz)',min:-12,max:12,step:1,v:0,u:'dB'},
+    {k:'mid',l:'Mid (1.2kHz)',min:-12,max:12,step:1,v:0,u:'dB'},
+    {k:'high',l:'High (4.5kHz)',min:-12,max:12,step:1,v:0,u:'dB'}
+  ]},
+  { id:'eq3m', cat:'EQ', name:'EQ', desc:'Equalizer tonal presisi', params:[{k:'low',l:'Low',min:-12,max:12,step:1,v:0,u:'dB'},{k:'high',l:'High',min:-12,max:12,step:1,v:0,u:'dB'}] },
+  { id:'gater', cat:'Modulation', name:'Gater', desc:'Gerbang ritmik & noise gate', params:[{k:'depth',l:'Depth',min:0,max:100,step:1,v:60,u:'%'},{k:'rate',l:'Rate',min:1,max:16,step:1,v:8,u:'Hz'}] },
+  { id:'st_chorus', cat:'Modulation', name:'ST Chorus', desc:'Lebarkan stereo dengan chorus halus', params:[{k:'depth',l:'Depth',min:0,max:100,step:1,v:45,u:'%'},{k:'rate',l:'Rate',min:0.2,max:5,step:0.1,v:1.2,u:'Hz'}] },
+  { id:'reverb', cat:'Reverb/Delay', name:'Studio Reverb', desc:'Ruang stereo alami', params:[{k:'mix',l:'Mix',min:0,max:100,step:1,v:28,u:'%'}] },
+  { id:'filter_echo', cat:'Reverb/Delay', name:'Filter Echo+', desc:'Delay hangat dengan filter', params:[{k:'time',l:'Time',min:0.08,max:0.8,step:0.02,v:0.25,u:'s'},{k:'mix',l:'Mix',min:0,max:100,step:1,v:25,u:'%'}] },
+  { id:'teclab_ba2a', cat:'Compressor', name:'TecLab BA-2A', desc:'Kompresor optikal hangat', params:[{k:'thresh',l:'Peak Reduction',min:-40,max:0,step:1,v:-18,u:'dB'}] },
+  { id:'vocal_enhancer', cat:'One Knobs', name:'Vocal Enhancer', desc:'Tambah kejernihan vokal instan', params:[{k:'amount',l:'Clarity',min:0,max:100,step:1,v:50,u:'%'}] },
+  { id:'shaper', cat:'Polish', name:'Shaper', desc:'Kontrol transient & sustain', params:[{k:'attack',l:'Attack',min:0,max:100,step:1,v:50,u:'%'}] },
+  { id:'mb_comp', cat:'Compressor', name:'Multi-Band Comp', desc:'Kompresi lintas frekuensi', params:[{k:'thresh',l:'Threshold',min:-42,max:0,step:1,v:-20,u:'dB'},{k:'ratio',l:'Ratio',min:1,max:12,step:1,v:3,u:':1'}] },
+  { id:'compander', cat:'Compressor', name:'Compander', desc:'Kompresi + ekspansi dinamis', params:[{k:'thresh',l:'Threshold',min:-45,max:0,step:1,v:-22,u:'dB'}] },
+  { id:'digi_comp', cat:'Compressor', name:'DIGI Comp', desc:'Kompresor digital transparan', params:[{k:'thresh',l:'Threshold',min:-48,max:0,step:1,v:-16,u:'dB'},{k:'ratio',l:'Ratio',min:1,max:16,step:1,v:4,u:':1'}] },
+  { id:'fbk_comp', cat:'Compressor', name:'FBK Compressor', desc:'Kompresor punchy feedback', params:[{k:'thresh',l:'Threshold',min:-40,max:0,step:1,v:-14,u:'dB'}] },
+  { id:'gtr_squeeze', cat:'Amps & Cabs', name:'GTR Squeeze', desc:'Kompresor sustain gitar klasik', params:[{k:'sustain',l:'Sustain',min:0,max:10,step:0.5,v:6,u:''},{k:'volume',l:'Volume',min:0,max:10,step:0.5,v:5,u:''}] },
+  { id:'clean_limiter', cat:'Limiter', name:'Clean Limiter', desc:'Pembatas puncak audio bersih', params:[{k:'ceil',l:'Ceiling',min:-12,max:0,step:0.5,v:-1,u:'dB'}] },
+  { id:'bl_1176', cat:'Limiter', name:'BL 1176', desc:'Limiter FET klasik respons cepat', params:[{k:'thresh',l:'Input',min:-36,max:0,step:1,v:-15,u:'dB'},{k:'ratio',l:'Ratio',min:4,max:20,step:2,v:8,u:':1'}] }
+];
+
+const state = {
+  projects: [],
+  curId: null,
+  selTrackId: null,
+  selClipId: null,
+  zoom: 88,
+  zoomMin: 28,
+  zoomMax: 260,
+  playhead: 0,
+  isPlaying: false,
+  isRecording: false,
+  metroOn: false,
+  studioTab: 'timeline',
+  fxTab: 'chain',
+  fxCat: 'Semua',
+  autoPitchOn: false,
+  monitoringOn: false,
+  vrecDenoiseOn: false,
+  tapTimes: [],
+  presets: [],
+  history: [],
+  histIdx: -1
+};
+
+let audioCtx = null;
+const audioBuffers = new Map();
+let playRaf = null;
+let playStartTime = 0;
+let playStartBar = 0;
+let activeNodes = [];
+let metroTimer = null;
+let activeRecorder = null;
+let activeMicStream = null;
+let recordChunks = [];
+let vrecRaf = null, vrecAnalyser = null, vrecTimerInt = null, vrecStartMs = 0, vrecBars = [];
+
+function uid(p='id') { return p + '_' + Math.random().toString(36).slice(2, 8); }
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function getProj() { return state.projects.find(p => p.id === state.curId) || null; }
+function getTrack(id) { const p = getProj(); return p ? (p.tracks.find(t => t.id === (id || state.selTrackId)) || null) : null; }
+function getClip(cid) {
+  const p = getProj(); if (!p) return null;
+  for (const t of p.tracks) {
+    const c = t.clips.find(x => x.id === (cid || state.selClipId));
+    if (c) return { track: t, clip: c };
+  }
+  return null;
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function saveAll() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state.projects)); } catch (e) {} }
+function loadAll() {
+  try {
+    state.projects = JSON.parse(localStorage.getItem(STORE_KEY) || '[]') || [];
+    state.presets = JSON.parse(localStorage.getItem(PRESETS_KEY) || '[]') || [];
+    if (localStorage.getItem(THEME_KEY) === 'dark') document.body.classList.add('dark');
+  } catch (e) { state.projects = []; }
+}
+function savePresets() { try { localStorage.setItem(PRESETS_KEY, JSON.stringify(state.presets)); } catch (e) {} }
+
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  localStorage.setItem(THEME_KEY, document.body.classList.contains('dark') ? 'dark' : 'light');
+}
+
+function pushHist() {
+  const p = getProj(); if (!p) return;
+  const snap = JSON.stringify(p);
+  if (state.histIdx < state.history.length - 1) state.history = state.history.slice(0, state.histIdx + 1);
+  state.history.push(snap);
+  if (state.history.length > 40) state.history.shift();
+  state.histIdx = state.history.length - 1;
+  saveAll(); updateUndoUI();
+}
+function updateUndoUI() {
+  const u = document.getElementById('btn-undo'), r = document.getElementById('btn-redo');
+  if (u) u.style.opacity = state.histIdx > 0 ? '1' : '0.4';
+  if (r) r.style.opacity = state.histIdx < state.history.length - 1 ? '1' : '0.4';
+}
+function doUndo() {
+  if (state.histIdx <= 0) return;
+  state.histIdx--;
+  const snap = JSON.parse(state.history[state.histIdx]);
+  const idx = state.projects.findIndex(x => x.id === snap.id);
+  if (idx >= 0) state.projects[idx] = snap;
+  saveAll(); renderStudio(); updateUndoUI(); toast('Undo');
+}
+function doRedo() {
+  if (state.histIdx >= state.history.length - 1) return;
+  state.histIdx++;
+  const snap = JSON.parse(state.history[state.histIdx]);
+  const idx = state.projects.findIndex(x => x.id === snap.id);
+  if (idx >= 0) state.projects[idx] = snap;
+  saveAll(); renderStudio(); updateUndoUI(); toast('Redo');
+}
+
+function showScreen(name) {
+  document.getElementById('screen-library').classList.toggle('hidden', name !== 'library');
+  document.getElementById('screen-studio').classList.toggle('hidden', name !== 'studio');
+  if (name === 'library') renderLibrary();
+  if (name === 'studio') renderStudio();
+}
+function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+
+function createNewProject() {
+  const n = state.projects.length + 1;
+  const proj = {
+    id: uid('p'), name: `Proyek ${n}`, bpm: 120, masterVol: 0.9,
+    ts: '4/4', key: 'C Major', lyrics: '', showSounds: true,
+    countIn: 0, metroVol: 45, midiOverdub: false, quantizeMidi: false, inputDevice: 'default',
+    tracks: []
   };
+  state.projects.unshift(proj);
+  saveAll();
+  openProject(proj.id);
+}
+function openProject(id) {
+  state.curId = id; state.selTrackId = null; state.selClipId = null; state.playhead = 0;
+  const p = getProj(); if (!p) return;
+  state.history = [JSON.stringify(p)]; state.histIdx = 0;
+  updateUndoUI();
+  setStudioTab('timeline');
+  showScreen('studio');
+}
+function exitStudio() {
+  stopPlay();
+  if (state.isRecording) stopVoiceRecord();
+  saveAll();
+  showScreen('library');
+}
+function renderLibrary() {
+  const grid = document.getElementById('lib-grid');
+  const empty = document.getElementById('lib-empty');
+  document.getElementById('lib-count').textContent = `${state.projects.length} proyek`;
+  empty.classList.toggle('hidden', state.projects.length > 0);
+  grid.innerHTML = state.projects.map((p, idx) => {
+    const col = PALETTE[idx % PALETTE.length];
+    return `<div class="proj-card" onclick="openProject('${p.id}')">
+      <div class="proj-thumb" style="background:${col}18;">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round"><path d="M3 12h3l2-5 4 10 3-8 2 3h4"/></svg>
+      </div>
+      <div>
+        <div class="truncate" style="font-size:14px;font-weight:700;color:var(--text);">${p.name}</div>
+        <div style="font-size:11px;color:var(--text-2);margin-top:2px;">${p.bpm} BPM · ${p.tracks.length} track</div>
+      </div>
+    </div>`;
+  }).join('');
+}
 
-  let playTimer = null;
-  let playStartAt = 0;
-  let playStartHead = 0;
-  let activeSources = [];
-  let mediaRecorder = null;
-  let micStream = null;
-  let recChunks = [];
-  let tapTimes = [];
-
-  // Toast helper
-  let toastTimer = null;
-  function toast(msg) {
-    const el = $('toast');
-    el.textContent = msg;
-    el.classList.remove('hidden');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
-  }
-
-  function getCtx() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    return audioCtx;
-  }
-
-  function currentProject() {
-    return state.projects.find(p => p.id === state.currentProjectId) || null;
-  }
-
-  function uid(prefix = 'id') {
-    return prefix + '_' + Math.random().toString(36).slice(2, 9);
-  }
-
-  function saveProjects() {
-    const slim = state.projects.map(p => ({
-      id: p.id, name: p.name, bpm: p.bpm, key: p.key, sig: p.sig, lyrics: p.lyrics || '',
-      eq: p.eq || [0,0,0,0,0], fx: p.fx || { denoise: false, reverb: 0, delay: 0, comp: false },
-      tracks: p.tracks.map(t => ({
-        id: t.id, name: t.name, type: t.type, volume: t.volume, mute: t.mute, solo: t.solo,
-        clips: t.clips.map(c => ({
-          id: c.id, name: c.name, start: c.start, offset: c.offset, duration: c.duration,
-          gain: c.gain, fade: c.fade, transpose: c.transpose, reverse: c.reverse
-        }))
-      }))
-    }));
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(slim)); } catch (e) {}
-  }
-
-  function loadProjects() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) state.projects = JSON.parse(raw);
-    } catch (e) {}
-    if (!state.projects.length) {
-      state.projects.push({
-        id: uid('proj'), name: 'Proyek 1', bpm: 120, key: 'C Major', sig: '4/4',
-        lyrics: '', eq: [0,0,0,0,0], fx: { denoise: false, reverb: 0, delay: 0, comp: false },
-        tracks: []
-      });
-    }
-  }
-
-  function snapshot() {
-    const p = currentProject();
-    if (!p) return;
-    state.history.push(JSON.stringify({
-      tracks: p.tracks.map(t => ({ ...t, clips: t.clips.map(c => ({ ...c, buffer: undefined })) }))
-    }));
-    if (state.history.length > 20) state.history.shift();
-    state.redoStack = [];
-  }
-
-  // Render Library
-  function renderLibrary() {
-    const grid = $('projectGrid');
-    grid.innerHTML = '';
-    state.projects.forEach(p => {
-      const card = document.createElement('div');
-      card.className = 'proj-card';
-      card.innerHTML = `
-        <div class="proj-thumb">
-          <svg width="42" height="24" viewBox="0 0 42 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-            <path d="M2 12h6l4-8 6 16 5-10 4 4 4-2h9"/>
-          </svg>
-        </div>
-        <div class="proj-title">${p.name}</div>
-        <div class="proj-meta">${p.bpm} BPM · ${p.tracks.length} track</div>
-      `;
-      card.onclick = () => openProject(p.id);
-      grid.appendChild(card);
-    });
-  }
-
-  function openProject(id) {
-    state.currentProjectId = id;
-    state.selectedClipId = null;
-    const p = currentProject();
-    state.selectedTrackId = p.tracks[0]?.id || null;
-    $('libraryScreen').classList.add('hidden');
-    $('studioScreen').classList.remove('hidden');
-    $('studioTitle').textContent = p.name;
-    $('bpmBadge').textContent = p.bpm + ' BPM';
-    $('bpmVal').textContent = p.bpm;
-    $('keySelect').value = p.key || 'C Major';
-    $('sigSelect').value = p.sig || '4/4';
-    $('lyricsInput').value = p.lyrics || '';
-    hideClipBar();
-    renderStudio();
-  }
-
-  // Render Studio
-  function formatTime(sec) {
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    const d = Math.floor((sec % 1) * 10);
-    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${d}`;
-  }
-
-  function renderStudio() {
-    const p = currentProject();
-    if (!p) return;
-    saveProjects();
-    $('timeDisplay').textContent = formatTime(state.playhead);
-    $('emptyStudio').classList.toggle('hidden', p.tracks.length > 0);
-
-    const maxSec = Math.max(30, ...p.tracks.flatMap(t => t.clips.map(c => c.start + c.duration + 8)));
-    const width = Math.ceil(maxSec * state.pps);
-    $('timelineInner').style.width = width + 'px';
-
-    // Ruler
-    const ruler = $('ruler');
-    ruler.innerHTML = '';
-    const secPerBar = (60 / p.bpm) * 4;
-    const totalBars = Math.ceil(maxSec / secPerBar);
-    for (let b = 0; b <= totalBars; b++) {
-      const tick = document.createElement('div');
-      tick.className = 'ruler-tick';
-      tick.style.left = (b * secPerBar * state.pps) + 'px';
-      tick.textContent = b + 1;
-      ruler.appendChild(tick);
-    }
-
-    // Track Headers & Lanes
-    const hdrList = $('trackHeaderList');
-    const lanes = $('lanesContainer');
-    hdrList.innerHTML = '';
-    lanes.innerHTML = '';
-
-    p.tracks.forEach(t => {
-      const hdr = document.createElement('div');
-      hdr.className = 'track-hdr' + (t.id === state.selectedTrackId ? ' selected' : '');
-      hdr.innerHTML = `
-        <div class="track-name-row">
-          <div class="track-name">${t.name}</div>
-          <button type="button" class="track-del-btn" title="Hapus Track">×</button>
-        </div>
-        <div class="track-btns">
-          <button type="button" class="mini-btn ${t.mute ? 'active' : ''}" data-m>M</button>
-          <button type="button" class="mini-btn ${t.solo ? 'active' : ''}" data-s>S</button>
-        </div>
-      `;
-      hdr.onclick = (e) => {
-        if (e.target.classList.contains('track-del-btn')) {
-          snapshot();
-          p.tracks = p.tracks.filter(x => x.id !== t.id);
-          if (state.selectedTrackId === t.id) state.selectedTrackId = p.tracks[0]?.id || null;
-          state.selectedClipId = null;
-          hideClipBar();
-          renderStudio();
-          toast('Track dihapus');
-          return;
-        }
-        if (e.target.dataset.m !== undefined) { t.mute = !t.mute; renderStudio(); return; }
-        if (e.target.dataset.s !== undefined) { t.solo = !t.solo; renderStudio(); return; }
-        state.selectedTrackId = t.id;
-        renderStudio();
-      };
-      hdrList.appendChild(hdr);
-
-      const lane = document.createElement('div');
-      lane.className = 'lane';
-      t.clips.forEach(c => {
-        const el = document.createElement('div');
-        el.className = 'clip' + (c.id === state.selectedClipId ? ' selected' : '');
-        el.style.left = (c.start * state.pps) + 'px';
-        el.style.width = Math.max(24, c.duration * state.pps) + 'px';
-        el.innerHTML = `
-          <div class="clip-label">${c.name}</div>
-          <canvas width="200" height="60"></canvas>
-          <div class="trim-handle left"></div>
-          <div class="trim-handle right"></div>
-        `;
-        drawWaveform(el.querySelector('canvas'), c);
-        attachClipGestures(el, t, c);
-        lane.appendChild(el);
-      });
-      lanes.appendChild(lane);
-    });
-
-    $('playhead').style.left = (state.playhead * state.pps) + 'px';
-  }
-
-  function drawWaveform(canvas, clip) {
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    const buf = clip.buffer;
-    const bars = 40;
-    const step = canvas.width / bars;
-    if (buf) {
-      const data = buf.getChannelData(0);
-      const startSample = Math.floor(clip.offset * buf.sampleRate);
-      const durSamples = Math.max(1, Math.floor(clip.duration * buf.sampleRate));
-      const block = Math.max(1, Math.floor(durSamples / bars));
-      for (let i = 0; i < bars; i++) {
-        let max = 0;
-        const off = startSample + i * block;
-        for (let j = 0; j < block && off + j < data.length; j += Math.max(1, Math.floor(block / 20))) {
-          const v = Math.abs(data[off + j]);
-          if (v > max) max = v;
-        }
-        const h = Math.max(4, max * canvas.height * 0.9);
-        ctx.fillRect(i * step + 1, (canvas.height - h) / 2, step - 2, h);
-      }
-    } else {
-      for (let i = 0; i < bars; i++) {
-        const h = 8 + Math.abs(Math.sin(i * 0.6)) * 26;
-        ctx.fillRect(i * step + 1, (canvas.height - h) / 2, step - 2, h);
-      }
-    }
-  }
-
-  function attachClipGestures(el, track, clip) {
-    el.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-      state.selectedTrackId = track.id;
-      state.selectedClipId = clip.id;
-      showClipBar();
-
-      const isLeft = e.target.classList.contains('left');
-      const isRight = e.target.classList.contains('right');
-      const startX = e.clientX;
-      const origStart = clip.start;
-      const origDur = clip.duration;
-      const origOffset = clip.offset;
-
-      const onMove = (ev) => {
-        const dx = (ev.clientX - startX) / state.pps;
-        if (isLeft) {
-          const delta = Math.max(-origOffset, Math.min(dx, origDur - 0.2));
-          clip.start = Math.max(0, origStart + delta);
-          clip.offset = Math.max(0, origOffset + delta);
-          clip.duration = Math.max(0.2, origDur - delta);
-          el.style.left = (clip.start * state.pps) + 'px';
-          el.style.width = (clip.duration * state.pps) + 'px';
-        } else if (isRight) {
-          clip.duration = Math.max(0.2, origDur + dx);
-          el.style.width = (clip.duration * state.pps) + 'px';
-        } else {
-          clip.start = Math.max(0, origStart + dx);
-          el.style.left = (clip.start * state.pps) + 'px';
-        }
-      };
-      const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        renderStudio();
-      };
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-    });
-  }
-
-  // Clip Action Bar
-  function showClipBar() { $('clipActionBar').classList.remove('hidden'); }
-  function hideClipBar() { $('clipActionBar').classList.add('hidden'); }
-
-  function findSelectedClip() {
-    const p = currentProject();
-    if (!p || !state.selectedClipId) return null;
-    for (const t of p.tracks) {
-      const c = t.clips.find(x => x.id === state.selectedClipId);
-      if (c) return { track: t, clip: c };
-    }
-    return null;
-  }
-
-  $('clipActionBar').addEventListener('pointerdown', e => e.stopPropagation());
-  $('clipActionBar').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-act]');
-    if (!btn) return;
-    const act = btn.dataset.act;
-    if (act === 'close') { hideClipBar(); return; }
-    const found = findSelectedClip();
-    if (!found) return;
-    const { track, clip } = found;
-
-    if (act === 'delete') {
-      snapshot();
-      track.clips = track.clips.filter(c => c.id !== clip.id);
-      state.selectedClipId = null;
-      hideClipBar();
-      renderStudio();
-      toast('Clip dihapus');
-    } else if (act === 'duplicate') {
-      snapshot();
-      const copy = { ...clip, id: uid('clip'), start: clip.start + clip.duration + 0.1 };
-      track.clips.push(copy);
-      state.selectedClipId = copy.id;
-      renderStudio();
-      toast('Clip diduplikat');
-    } else if (act === 'split') {
-      if (state.playhead > clip.start + 0.1 && state.playhead < clip.start + clip.duration - 0.1) {
-        snapshot();
-        const splitOffset = state.playhead - clip.start;
-        const rightClip = {
-          ...clip, id: uid('clip'), start: state.playhead,
-          offset: clip.offset + splitOffset, duration: clip.duration - splitOffset
-        };
-        clip.duration = splitOffset;
-        track.clips.push(rightClip);
-        renderStudio();
-        toast('Clip dipotong di garis benang');
-      } else {
-        toast('Geser garis benang ke atas clip dulu');
-      }
-    } else if (act === 'fade' || act === 'transpose' || act === 'more') {
-      $('clipGainSlider').value = clip.gain ?? 1;
-      $('clipFadeSlider').value = clip.fade ?? 0;
-      $('clipTransposeSlider').value = clip.transpose ?? 0;
-      $('clipMoreModal').classList.remove('hidden');
-    }
+function setStudioTab(tab) {
+  state.studioTab = tab;
+  ['timeline', 'lyrics', 'settings'].forEach(t => {
+    document.getElementById('view-' + t)?.classList.toggle('hidden', t !== tab);
+    document.getElementById('seg-' + t)?.classList.toggle('active', t === tab);
   });
-
-  // Tap outside to close clip bar
-  $('timelineScroll').addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.clip')) {
-      hideClipBar();
+  if (tab === 'lyrics') {
+    const p = getProj();
+    const ta = document.getElementById('lyrics-input');
+    if (ta && p) ta.value = p.lyrics || '';
+  }
+  if (tab === 'settings') {
+    syncSettingsUI();
+    populateInputDevices();
+  }
+  if (tab !== 'timeline') deselectClip();
+}
+function saveLyrics() {
+  const p = getProj(); if (!p) return;
+  p.lyrics = document.getElementById('lyrics-input')?.value || '';
+  saveAll();
+}
+function syncSettingsUI() {
+  const p = getProj(); if (!p) return;
+  document.getElementById('set-bpm-val').textContent = p.bpm || 120;
+  document.getElementById('set-ts').value = p.ts || '4/4';
+  document.getElementById('set-key').value = p.key || 'C Major';
+  document.getElementById('set-countin').value = String(p.countIn ?? 0);
+  const mv = p.metroVol ?? 45;
+  document.getElementById('set-metro-slider').value = mv;
+  document.getElementById('set-metro-val').textContent = mv + '%';
+  document.getElementById('sw-sounds').classList.toggle('on', p.showSounds !== false);
+  document.getElementById('sw-overdub').classList.toggle('on', !!p.midiOverdub);
+  document.getElementById('sw-quantize').classList.toggle('on', !!p.quantizeMidi);
+  document.getElementById('btn-sounds-shortcut')?.classList.toggle('hidden', p.showSounds === false);
+  document.getElementById('sub-meta').textContent = `${p.bpm || 120} BPM · ${p.key || 'C Major'}`;
+}
+function adjustBpm(d) {
+  const p = getProj(); if (!p) return;
+  p.bpm = Math.max(40, Math.min(240, (p.bpm || 120) + d));
+  saveAll(); syncSettingsUI();
+}
+function tapTempo() {
+  const now = performance.now();
+  if (state.tapTimes.length && now - state.tapTimes[state.tapTimes.length - 1] > 2000) state.tapTimes = [];
+  state.tapTimes.push(now);
+  if (state.tapTimes.length >= 2) {
+    let sum = 0;
+    for (let i = 1; i < state.tapTimes.length; i++) sum += state.tapTimes[i] - state.tapTimes[i - 1];
+    const avg = sum / (state.tapTimes.length - 1);
+    const p = getProj(); if (p) {
+      p.bpm = Math.max(40, Math.min(240, Math.round(60000 / avg)));
+      saveAll(); syncSettingsUI();
+      toast(`Tempo: ${p.bpm} BPM`);
     }
-  });
+  }
+}
+function toggleSetting(key) {
+  const p = getProj(); if (!p) return;
+  p[key] = !p[key];
+  saveAll(); syncSettingsUI();
+}
+function saveProjectSettings() {
+  const p = getProj(); if (!p) return;
+  p.ts = document.getElementById('set-ts').value;
+  p.key = document.getElementById('set-key').value;
+  p.countIn = +document.getElementById('set-countin').value;
+  p.metroVol = +document.getElementById('set-metro-slider').value;
+  p.inputDevice = document.getElementById('set-input-dev').value;
+  saveAll(); syncSettingsUI();
+}
+async function populateInputDevices() {
+  const sel = document.getElementById('set-input-dev');
+  if (!sel || !navigator.mediaDevices?.enumerateDevices) return;
+  try {
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const inputs = devs.filter(d => d.kind === 'audioinput');
+    if (!inputs.length) return;
+    sel.innerHTML = inputs.map((d, i) => `<option value="${d.deviceId}">${d.label || 'Mikrofon ' + (i + 1)}</option>`).join('');
+    const p = getProj();
+    if (p?.inputDevice) sel.value = p.inputDevice;
+  } catch (e) {}
+}
 
-  // Ruler scrubbing
-  $('ruler').addEventListener('pointerdown', (e) => {
-    const rect = $('ruler').getBoundingClientRect();
-    const x = e.clientX - rect.left + $('timelineScroll').scrollLeft;
-    state.playhead = Math.max(0, x / state.pps);
-    $('playhead').style.left = (state.playhead * state.pps) + 'px';
-    $('timeDisplay').textContent = formatTime(state.playhead);
-  });
+function renderStudio() {
+  const p = getProj(); if (!p) return;
+  document.getElementById('proj-title').textContent = p.name;
+  syncSettingsUI();
+  document.getElementById('studio-empty').classList.toggle('hidden', p.tracks.length > 0);
+  document.getElementById('clip-bar').classList.toggle('hidden', !state.selClipId);
 
-  // Pinch-to-zoom on timeline
-  let pinchDist = null;
-  let pinchStartPps = state.pps;
-  $('timelineScroll').addEventListener('touchstart', (e) => {
+  renderRuler();
+  const hl = document.getElementById('headers-list');
+  const ll = document.getElementById('lanes-list');
+
+  hl.innerHTML = p.tracks.map(t => {
+    const sel = t.id === state.selTrackId ? 'selected' : '';
+    return `<div class="track-head ${sel}" onclick="selectTrack('${t.id}')">
+      <div class="truncate" style="font-size:12px;font-weight:700;color:var(--text);">${t.name}</div>
+      <div class="flex items-center justify-between gap-1">
+        <button class="btn-soft" style="padding:3px 7px;font-size:10px;" onclick="event.stopPropagation();openFxSheet('${t.id}')">FX${t.effects.length?'('+t.effects.length+')':''}</button>
+        <div class="flex gap-1">
+          <button class="ms-btn ${t.muted?'m-on':''}" onclick="event.stopPropagation();toggleMute('${t.id}')">M</button>
+          <button class="ms-btn ${t.solo?'s-on':''}" onclick="event.stopPropagation();toggleSolo('${t.id}')">S</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  ll.innerHTML = p.tracks.map(t => {
+    const clipsHtml = t.clips.map(c => {
+      const left = c.start * state.zoom;
+      const width = Math.max(28, c.len * state.zoom);
+      const sel = c.id === state.selClipId ? 'selected' : '';
+      const fiW = Math.min(width * 0.45, (c.fadeIn || 0) * 32);
+      const foW = Math.min(width * 0.45, (c.fadeOut || 0) * 32);
+      const wave = renderWave(c.peaks, width);
+      return `<div class="clip ${sel}" style="left:${left}px;width:${width}px;background:${t.color};"
+        onpointerdown="startClipMove(event,'${t.id}','${c.id}')"
+        onclick="event.stopPropagation();selectClip('${t.id}','${c.id}')">
+        <div class="clip-inner">
+          <div class="clip-label">${c.name}${c.transpose ? ` (${c.transpose>0?'+':''}${c.transpose}st)` : ''}</div>
+          <div class="flex-1">${wave}</div>
+          ${fiW > 2 ? `<div class="fade-in-tri" style="width:${fiW}px;"></div>` : ''}
+          ${foW > 2 ? `<div class="fade-out-tri" style="width:${foW}px;"></div>` : ''}
+        </div>
+        <div class="trim-handle trim-left" onpointerdown="event.stopPropagation();startTrim(event,'${t.id}','${c.id}','left')"></div>
+        <div class="trim-handle trim-right" onpointerdown="event.stopPropagation();startTrim(event,'${t.id}','${c.id}','right')"></div>
+      </div>`;
+    }).join('');
+    return `<div class="lane" style="background-size:${state.zoom}px 100%;">${clipsHtml}</div>`;
+  }).join('');
+
+  updatePlayheadDOM();
+}
+
+function renderWave(peaks, width) {
+  const arr = (peaks && peaks.length) ? peaks : [0.15,0.4,0.7,0.3,0.6,0.8,0.4,0.2,0.65,0.5];
+  const n = Math.min(48, Math.max(8, Math.floor(width / 6)));
+  let html = '<div style="display:flex;align-items:center;height:100%;gap:2px;padding:0 5px;">';
+  for (let i = 0; i < n; i++) {
+    const v = arr[Math.floor((i / n) * arr.length)] || 0.2;
+    html += `<span style="flex:1;height:${Math.max(12, Math.min(92, v * 92))}%;background:rgba(255,255,255,0.88);border-radius:2px;"></span>`;
+  }
+  return html + '</div>';
+}
+
+function renderRuler() {
+  const el = document.getElementById('ruler-ticks');
+  let html = '';
+  for (let b = 0; b < 36; b++) {
+    html += `<span class="num" style="position:absolute;left:${b * state.zoom + 6}px;top:8px;font-size:10px;font-weight:700;color:var(--text-2);">${b + 1}</span>
+             <span style="position:absolute;left:${b * state.zoom}px;bottom:0;height:8px;width:1px;background:var(--border);"></span>`;
+  }
+  el.innerHTML = html;
+}
+
+function updatePlayheadDOM() {
+  const p = getProj();
+  document.getElementById('playhead').style.left = (state.playhead * state.zoom) + 'px';
+  const sec = state.playhead * (4 * (60 / (p?.bpm || 120)));
+  document.getElementById('timecode').textContent = `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(Math.floor(sec%60)).padStart(2,'0')}.${Math.floor((sec%1)*10)}`;
+}
+
+function scrubRuler(e) {
+  const rect = document.getElementById('ruler').getBoundingClientRect();
+  state.playhead = Math.max(0, (e.clientX - rect.left) / state.zoom);
+  updatePlayheadDOM();
+}
+
+function selectTrack(id) { state.selTrackId = id; state.selClipId = null; renderStudio(); }
+function selectClip(tid, cid) { state.selTrackId = tid; state.selClipId = cid; renderStudio(); }
+function deselectClip() { if (state.selClipId) { state.selClipId = null; document.getElementById('clip-bar').classList.add('hidden'); renderStudio(); } }
+function deselectClipIfEmpty(e) { if (!e.target.closest('.clip') && !e.target.closest('#clip-bar')) deselectClip(); }
+function toggleMute(id) { const t = getTrack(id); if (t) { t.muted = !t.muted; pushHist(); renderStudio(); } }
+function toggleSolo(id) { const t = getTrack(id); if (t) { t.solo = !t.solo; pushHist(); renderStudio(); } }
+
+/* 2-Finger Pinch-to-Zoom + Center-Locked Playhead Sync */
+function initGestures() {
+  const sc = document.getElementById('tl-scroll');
+  if (!sc) return;
+  let pinchDist = null, pinchZoom = state.zoom, pinchAnchorBar = 0;
+
+  sc.addEventListener('touchstart', e => {
     if (e.touches.length === 2) {
-      pinchDist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
-      pinchStartPps = state.pps;
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      pinchDist = Math.hypot(dx, dy);
+      pinchZoom = state.zoom;
+      pinchAnchorBar = state.playhead;
     }
   }, { passive: true });
-  $('timelineScroll').addEventListener('touchmove', (e) => {
+
+  sc.addEventListener('touchmove', e => {
     if (e.touches.length === 2 && pinchDist) {
-      const dist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
-      const scale = dist / pinchDist;
-      state.pps = Math.max(24, Math.min(220, pinchStartPps * scale));
+      e.preventDefault();
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const scale = Math.hypot(dx, dy) / pinchDist;
+      state.zoom = Math.max(state.zoomMin, Math.min(state.zoomMax, pinchZoom * scale));
       renderStudio();
+      sc.scrollLeft = Math.max(0, pinchAnchorBar * state.zoom - sc.clientWidth * 0.35);
+    }
+  }, { passive: false });
+
+  sc.addEventListener('touchend', e => { if (e.touches.length < 2) pinchDist = null; });
+
+  sc.addEventListener('scroll', () => {
+    if (!state.isPlaying) {
+      state.playhead = Math.max(0, (sc.scrollLeft + sc.clientWidth * 0.35) / state.zoom);
+      updatePlayheadDOM();
     }
   }, { passive: true });
-  $('timelineScroll').addEventListener('touchend', () => { pinchDist = null; });
 
-  // Pure Mic Recording (NO oscillator/metronome fallback)
-  async function toggleRecord() {
-    if (state.isRecording) {
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-      state.isRecording = false;
-      $('recordBtn').classList.remove('recording');
-      return;
-    }
-    const p = currentProject();
-    if (!p) return;
-    if (!navigator.mediaDevices?.getUserMedia) {
-      toast('Browser tidak mendukung mikrofon');
+  document.addEventListener('pointerdown', e => {
+    const bar = document.getElementById('clip-bar');
+    if (!bar || bar.classList.contains('hidden')) return;
+    if (!e.target.closest('.clip, #clip-bar, .backdrop')) deselectClip();
+  });
+}
+
+/* Drag Move & Trim Handles */
+let dragCtx = null;
+function startClipMove(e, tid, cid) {
+  const info = getClip(cid); if (!info) return;
+  selectClip(tid, cid);
+  dragCtx = { mode:'move', startX: e.clientX, origStart: info.clip.start, clip: info.clip };
+  window.addEventListener('pointermove', onDragMove);
+  window.addEventListener('pointerup', onDragUp);
+}
+function startTrim(e, tid, cid, side) {
+  const info = getClip(cid); if (!info) return;
+  selectClip(tid, cid);
+  dragCtx = { mode:'trim', side, startX: e.clientX, origStart: info.clip.start, origLen: info.clip.len, origOff: info.clip.offsetSec || 0, clip: info.clip };
+  window.addEventListener('pointermove', onDragMove);
+  window.addEventListener('pointerup', onDragUp);
+}
+function onDragMove(e) {
+  if (!dragCtx) return;
+  const dxBars = (e.clientX - dragCtx.startX) / state.zoom;
+  const p = getProj();
+  const barSec = 4 * (60 / (p?.bpm || 120));
+  if (dragCtx.mode === 'move') {
+    dragCtx.clip.start = Math.max(0, +(dragCtx.origStart + dxBars).toFixed(3));
+  } else if (dragCtx.side === 'right') {
+    dragCtx.clip.len = Math.max(0.2, +(dragCtx.origLen + dxBars).toFixed(3));
+  } else {
+    const maxShift = dragCtx.origLen - 0.2;
+    const shift = Math.max(-dragCtx.origStart, Math.min(maxShift, dxBars));
+    dragCtx.clip.start = +(dragCtx.origStart + shift).toFixed(3);
+    dragCtx.clip.len = +(dragCtx.origLen - shift).toFixed(3);
+    dragCtx.clip.offsetSec = Math.max(0, dragCtx.origOff + shift * barSec);
+  }
+  renderStudio();
+}
+function onDragUp() {
+  if (dragCtx) { pushHist(); dragCtx = null; }
+  window.removeEventListener('pointermove', onDragMove);
+  window.removeEventListener('pointerup', onDragUp);
+}
+
+/* Clip Actions */
+function clipSplit() {
+  const info = getClip(); if (!info) return;
+  const { track, clip } = info;
+  const at = (state.playhead > clip.start && state.playhead < clip.start + clip.len)
+    ? state.playhead : clip.start + clip.len / 2;
+  const leftLen = at - clip.start, rightLen = clip.len - leftLen;
+  if (leftLen < 0.08 || rightLen < 0.08) return;
+  const barSec = 4 * (60 / (getProj()?.bpm || 120));
+  const clone = JSON.parse(JSON.stringify(clip));
+  clone.id = uid('c'); clone.start = at; clone.len = rightLen;
+  clone.offsetSec = (clip.offsetSec || 0) + leftLen * barSec;
+  clip.len = leftLen;
+  track.clips.push(clone);
+  pushHist(); deselectClip(); renderStudio(); toast('Clip dipotong');
+}
+function clipDuplicate() {
+  const info = getClip(); if (!info) return;
+  const clone = JSON.parse(JSON.stringify(info.clip));
+  clone.id = uid('c'); clone.start = info.clip.start + info.clip.len;
+  info.track.clips.push(clone);
+  pushHist(); deselectClip(); renderStudio(); toast('Clip diduplikasi');
+}
+function clipDelete() {
+  const info = getClip(); if (!info) return;
+  info.track.clips = info.track.clips.filter(c => c.id !== info.clip.id);
+  pushHist(); deselectClip(); renderStudio(); toast('Clip dihapus');
+}
+function openFadeSheet() {
+  const i = getClip(); if (!i) return;
+  document.getElementById('fi-slider').value = i.clip.fadeIn || 0;
+  document.getElementById('fo-slider').value = i.clip.fadeOut || 0;
+  document.getElementById('fi-val').textContent = (i.clip.fadeIn || 0).toFixed(2) + 's';
+  document.getElementById('fo-val').textContent = (i.clip.fadeOut || 0).toFixed(2) + 's';
+  openModal('modal-fade');
+}
+function updateFade() {
+  const i = getClip(); if (!i) return;
+  i.clip.fadeIn = +document.getElementById('fi-slider').value;
+  i.clip.fadeOut = +document.getElementById('fo-slider').value;
+  document.getElementById('fi-val').textContent = i.clip.fadeIn.toFixed(2) + 's';
+  document.getElementById('fo-val').textContent = i.clip.fadeOut.toFixed(2) + 's';
+  saveAll(); renderStudio();
+}
+function openTransposeSheet() {
+  const i = getClip(); if (!i) return;
+  document.getElementById('tr-slider').value = i.clip.transpose || 0;
+  document.getElementById('tr-val').textContent = (i.clip.transpose || 0) + ' st';
+  openModal('modal-transpose');
+}
+function updateTranspose() {
+  const i = getClip(); if (!i) return;
+  i.clip.transpose = +document.getElementById('tr-slider').value;
+  document.getElementById('tr-val').textContent = i.clip.transpose + ' st';
+  saveAll(); renderStudio();
+}
+function openGainSheet() {
+  const i = getClip(); if (!i) return;
+  const g = i.clip.gainDb || 0;
+  document.getElementById('gain-slider').value = g;
+  document.getElementById('gain-val').textContent = (g > 0 ? '+' : '') + g + ' dB';
+  openModal('modal-gain');
+}
+function updateGain() {
+  const i = getClip(); if (!i) return;
+  const g = +document.getElementById('gain-slider').value;
+  i.clip.gainDb = g;
+  document.getElementById('gain-val').textContent = (g > 0 ? '+' : '') + g + ' dB';
+  saveAll();
+}
+function openStretchSheet() {
+  const i = getClip(); if (!i) return;
+  const st = i.clip.stretch || 1;
+  document.getElementById('stretch-slider').value = st;
+  document.getElementById('stretch-val').textContent = st.toFixed(2) + '×';
+  openModal('modal-stretch');
+}
+function updateStretch() {
+  const i = getClip(); if (!i) return;
+  const st = +document.getElementById('stretch-slider').value;
+  i.clip.stretch = st;
+  document.getElementById('stretch-val').textContent = st.toFixed(2) + '×';
+  saveAll();
+}
+function clipNormalize() {
+  const i = getClip(); if (!i) return;
+  const buf = audioBuffers.get(i.clip.bufId);
+  if (buf) {
+    let max = 0; const d = buf.getChannelData(0);
+    for (let k = 0; k < d.length; k++) max = Math.max(max, Math.abs(d[k]));
+    if (max > 0.01) i.clip.gainDb = Math.max(-12, Math.min(12, Math.round(20 * Math.log10(0.95 / max))));
+  }
+  i.clip.peaks = (i.clip.peaks || []).map(v => Math.min(1, v * 1.25));
+  pushHist(); renderStudio(); deselectClip(); toast('Clip di-normalize');
+}
+function clipShift() {
+  const i = getClip(); if (!i) return;
+  i.clip.start = Math.max(0, +(i.clip.start + 0.25).toFixed(2));
+  pushHist(); renderStudio(); toast('Clip digeser +0.25 bar');
+}
+function clipApplyDenoise() {
+  const i = getClip(); if (!i) return;
+  if (!i.track.effects.some(e => e.id === 'denoise')) {
+    i.track.effects.push({ id:'denoise', name:'Denoise', enabled:true, params:{ freq:110 } });
+  }
+  pushHist(); renderStudio(); deselectClip(); toast('Denoise diterapkan ke track');
+}
+function clipReverse() {
+  const i = getClip(); if (!i) return;
+  const buf = audioBuffers.get(i.clip.bufId);
+  if (buf) {
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) buf.getChannelData(ch).reverse();
+    i.clip.peaks = computePeaks(buf, 48);
+  } else if (i.clip.peaks) {
+    i.clip.peaks.reverse();
+  }
+  pushHist(); renderStudio(); deselectClip(); toast('Clip di-reverse');
+}
+
+/* Tracks */
+function addTrack(type, openRec = false) {
+  const p = getProj(); if (!p) return;
+  closeModal('modal-add-track');
+  const col = PALETTE[p.tracks.length % PALETTE.length];
+  const labels = { vocal:'Vokal', guitar:'Gitar', bass:'Bass', looper:'Looper', midi:'Synth MIDI', sampler:'Sampler', drum:'Drum' };
+  const t = { id: uid('t'), type, name: `${labels[type] || 'Track'} ${p.tracks.length + 1}`, color: col, vol: 0.85, pan: 0, muted: false, solo: false, fxBlend: 100, effects: [], clips: [] };
+  p.tracks.push(t);
+  state.selTrackId = t.id; state.selClipId = null;
+  pushHist(); renderStudio();
+  if (openRec && type === 'vocal') openVerticalRec();
+  else toast(`${t.name} ditambahkan`);
+}
+function insertDemoLoop(name, type) {
+  closeModal('modal-sounds'); closeModal('modal-beats');
+  addTrack(type, false);
+  const t = getTrack(); if (!t) return;
+  t.clips.push({ id: uid('c'), bufId: null, name, start: state.playhead, len: 2, offsetSec: 0, fadeIn: 0, fadeOut: 0, transpose: 0, gainDb: 0, stretch: 1, peaks: [0.3,0.6,0.4,0.8,0.5,0.7,0.3,0.9,0.5,0.6,0.4,0.7] });
+  pushHist(); renderStudio(); toast(`${name} ditambahkan ke timeline`);
+}
+
+/* Pure Real Microphone Recording (NO oscillator/metronome fallback) */
+function handleRecordPress() {
+  const t = getTrack();
+  if (!t || t.type === 'vocal') openVerticalRec();
+  else toggleRecord();
+}
+function openVerticalRec() {
+  if (!getTrack()) addTrack('vocal', false);
+  document.getElementById('screen-vrec').classList.remove('hidden');
+  document.getElementById('vrec-autopitch-btn').classList.toggle('active', state.autoPitchOn);
+  document.getElementById('vrec-denoise-btn').classList.toggle('active', state.vrecDenoiseOn);
+  document.getElementById('vrec-mon-btn').classList.toggle('active', state.monitoringOn);
+  drawVrecCanvas();
+}
+function closeVerticalRec() {
+  if (state.isRecording) stopVoiceRecord();
+  cancelAnimationFrame(vrecRaf);
+  clearInterval(vrecTimerInt);
+  document.getElementById('screen-vrec').classList.add('hidden');
+  renderStudio();
+}
+function toggleAutoPitch() { state.autoPitchOn = !state.autoPitchOn; document.getElementById('vrec-autopitch-btn').classList.toggle('active', state.autoPitchOn); toast(state.autoPitchOn ? 'AutoPitch aktif' : 'AutoPitch nonaktif'); }
+function toggleVrecDenoise() { state.vrecDenoiseOn = !state.vrecDenoiseOn; document.getElementById('vrec-denoise-btn').classList.toggle('active', state.vrecDenoiseOn); toast(state.vrecDenoiseOn ? 'Denoise aktif' : 'Denoise nonaktif'); }
+function toggleMonitoring() { state.monitoringOn = !state.monitoringOn; document.getElementById('vrec-mon-btn').classList.toggle('active', state.monitoringOn); toast(state.monitoringOn ? 'Monitor headphone aktif' : 'Monitor nonaktif'); }
+
+function drawVrecCanvas() {
+  const c = document.getElementById('vrec-canvas'); if (!c) return;
+  const ctx2 = c.getContext('2d');
+  c.width = c.clientWidth || 320; c.height = c.clientHeight || 400;
+  ctx2.clearRect(0, 0, c.width, c.height);
+  const cx = c.width / 2;
+  if (vrecBars.length) {
+    ctx2.fillStyle = '#EF4444';
+    const h = Math.max(2, c.height / Math.max(vrecBars.length, 60));
+    vrecBars.slice(-120).forEach((v, i) => {
+      const w = Math.max(4, v * (c.width * 0.42));
+      ctx2.fillRect(cx - w, i * h, w * 2, Math.max(1.5, h - 1));
+    });
+  }
+}
+
+function toggleRecord() {
+  if (state.isRecording) stopVoiceRecord();
+  else startVoiceRecord();
+}
+
+async function startVoiceRecord() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    toast('Browser ini tidak mendukung perekaman mikrofon.');
+    return;
+  }
+  if (state.metroOn) stopMetronome();
+  if (state.isPlaying) stopPlay();
+
+  const p = getProj();
+  const deviceId = p?.inputDevice && p.inputDevice !== 'default' ? { exact: p.inputDevice } : undefined;
+
+  try {
+    activeMicStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        deviceId,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      }
+    });
+  } catch (err) {
+    toast('Izin mikrofon ditolak atau tidak tersedia.');
+    return;
+  }
+
+  const ctx = getAudio();
+  try {
+    const src = ctx.createMediaStreamSource(activeMicStream);
+    vrecAnalyser = ctx.createAnalyser();
+    vrecAnalyser.fftSize = 256;
+    src.connect(vrecAnalyser);
+    if (state.monitoringOn) src.connect(ctx.destination);
+  } catch (e) {}
+
+  const mimeCandidates = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg', 'audio/webm'];
+  const mimeType = mimeCandidates.find(t => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t)) || '';
+
+  recordChunks = [];
+  activeRecorder = new MediaRecorder(activeMicStream, mimeType ? { mimeType } : undefined);
+  activeRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recordChunks.push(e.data); };
+  activeRecorder.onerror = () => { cleanupMic(); toast('Terjadi error saat merekam.'); };
+  activeRecorder.onstop = async () => {
+    const finalMime = activeRecorder?.mimeType || mimeType || 'audio/webm';
+    cleanupMic();
+    const blob = new Blob(recordChunks, { type: finalMime });
+    recordChunks = [];
+    if (!blob || blob.size <= 512) {
+      toast('Rekaman kosong — suara mikrofon tidak tertangkap.');
       return;
     }
     try {
-      stopPlayback();
-      micStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-      });
-      const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'].find(t =>
-        typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t)
-      ) || '';
-      recChunks = [];
-      mediaRecorder = new MediaRecorder(micStream, mime ? { mimeType: mime } : undefined);
-      const recStartHead = state.playhead;
-
-      mediaRecorder.ondataavailable = (ev) => {
-        if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
-      };
-      mediaRecorder.onstop = async () => {
-        const finalMime = mediaRecorder?.mimeType || mime || 'audio/webm';
-        if (micStream) { micStream.getTracks().forEach(tr => tr.stop()); micStream = null; }
-        const blob = new Blob(recChunks, { type: finalMime });
-        recChunks = [];
-        if (blob.size < 1024) {
-          toast('Rekaman kosong — cek izin mikrofon');
-          return;
-        }
-        try {
-          const ctx = getCtx();
-          const buf = await ctx.decodeAudioData((await blob.arrayBuffer()).slice(0));
-          let track = p.tracks.find(t => t.id === state.selectedTrackId);
-          if (!track) {
-            track = { id: uid('trk'), name: 'Vokal ' + (p.tracks.length + 1), type: 'Vokal', volume: 0.9, mute: false, solo: false, clips: [] };
-            p.tracks.push(track);
-            state.selectedTrackId = track.id;
-          }
-          snapshot();
-          const clip = {
-            id: uid('clip'), name: 'Rekaman ' + (track.clips.length + 1),
-            start: recStartHead, offset: 0, duration: buf.duration,
-            gain: 1, fade: 0, transpose: 0, reverse: false, buffer: buf
-          };
-          track.clips.push(clip);
-          state.selectedClipId = clip.id;
-          renderStudio();
-          toast('Rekaman mikrofon tersimpan');
-        } catch (err) {
-          toast('Audio mic gagal di-decode');
-        }
-      };
-      mediaRecorder.start(200);
-      state.isRecording = true;
-      $('recordBtn').classList.add('recording');
-      toast('Merekam mikrofon...');
+      const ab = await blob.arrayBuffer();
+      const buf = await ctx.decodeAudioData(ab.slice(0));
+      addDecodedClip(buf, 'Rekaman Vokal');
+      toast('Rekaman suara asli tersimpan');
     } catch (err) {
-      toast('Izin mikrofon ditolak atau gagal');
-    }
-  }
-
-  // Playback
-  function stopPlayback() {
-    state.isPlaying = false;
-    $('playBtn').textContent = '▶';
-    clearInterval(playTimer);
-    activeSources.forEach(s => { try { s.stop(); } catch (e) {} });
-    activeSources = [];
-  }
-
-  function togglePlayback() {
-    if (state.isPlaying) { stopPlayback(); return; }
-    const p = currentProject();
-    if (!p) return;
-    const ctx = getCtx();
-    state.isPlaying = true;
-    $('playBtn').textContent = '❚❚';
-    playStartAt = ctx.currentTime;
-    playStartHead = state.playhead;
-
-    const anySolo = p.tracks.some(t => t.solo);
-    p.tracks.forEach(t => {
-      if (t.mute || (anySolo && !t.solo)) return;
-      t.clips.forEach(c => {
-        if (!c.buffer) return;
-        const clipEnd = c.start + c.duration;
-        if (clipEnd <= state.playhead) return;
-        const src = ctx.createBufferSource();
-        src.buffer = c.buffer;
-        if (c.transpose) src.playbackRate.value = Math.pow(2, c.transpose / 12);
-        const gainNode = ctx.createGain();
-        gainNode.gain.value = (t.volume ?? 0.9) * (c.gain ?? 1);
-        src.connect(gainNode);
-        gainNode.connect(ctx.destination);
-        const delay = Math.max(0, c.start - state.playhead);
-        const offset = Math.max(c.offset, c.offset + (state.playhead - c.start));
-        const dur = Math.max(0.05, c.duration - Math.max(0, state.playhead - c.start));
-        src.start(ctx.currentTime + delay, offset, dur);
-        activeSources.push(src);
-      });
-    });
-
-    playTimer = setInterval(() => {
-      state.playhead = playStartHead + (ctx.currentTime - playStartAt);
-      $('playhead').style.left = (state.playhead * state.pps) + 'px';
-      $('timeDisplay').textContent = formatTime(state.playhead);
-    }, 50);
-  }
-
-  // Export WAV 16-bit PCM
-  async function exportWav() {
-    const p = currentProject();
-    if (!p) return;
-    const totalDur = Math.max(2, ...p.tracks.flatMap(t => t.clips.map(c => c.start + c.duration)));
-    const sr = 44100;
-    const off = new OfflineAudioContext(2, Math.ceil(totalDur * sr), sr);
-    p.tracks.forEach(t => {
-      if (t.mute) return;
-      t.clips.forEach(c => {
-        if (!c.buffer) return;
-        const src = off.createBufferSource();
-        src.buffer = c.buffer;
-        const g = off.createGain();
-        g.gain.value = (t.volume ?? 0.9) * (c.gain ?? 1);
-        src.connect(g); g.connect(off.destination);
-        src.start(c.start, c.offset, c.duration);
-      });
-    });
-    const rendered = await off.startRendering();
-    const wavBlob = bufferToWav(rendered);
-    downloadBlob(wavBlob, p.name.replace(/\s+/g, '_') + '.wav');
-    toast('WAV diekspor');
-  }
-
-  function bufferToWav(abuffer) {
-    const numOfChan = abuffer.numberOfChannels;
-    const length = abuffer.length * numOfChan * 2 + 44;
-    const buffer = new ArrayBuffer(length);
-    const view = new DataView(buffer);
-    const writeString = (s, o) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
-    writeString('RIFF', 0); view.setUint32(4, length - 8, true); writeString('WAVE', 8);
-    writeString('fmt ', 12); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
-    view.setUint16(22, numOfChan, true); view.setUint32(24, abuffer.sampleRate, true);
-    view.setUint32(28, abuffer.sampleRate * numOfChan * 2, true);
-    view.setUint16(32, numOfChan * 2, true); view.setUint16(34, 16, true);
-    writeString('data', 36); view.setUint32(40, length - 44, true);
-    let offset = 44;
-    for (let i = 0; i < abuffer.length; i++) {
-      for (let ch = 0; ch < numOfChan; ch++) {
-        const s = Math.max(-1, Math.min(1, abuffer.getChannelData(ch)[i]));
-        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-        offset += 2;
-      }
-    }
-    return new Blob([buffer], { type: 'audio/wav' });
-  }
-
-  function downloadBlob(blob, filename) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  }
-
-  // Event Wiring
-  function toggleTheme() {
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
-  }
-  $('themeToggleBtn').onclick = toggleTheme;
-  $('darkModeSettingBtn').onclick = toggleTheme;
-
-  $('newProjectBtn').onclick = () => {
-    const p = {
-      id: uid('proj'), name: 'Proyek ' + (state.projects.length + 1), bpm: 120,
-      key: 'C Major', sig: '4/4', lyrics: '', eq: [0,0,0,0,0],
-      fx: { denoise: false, reverb: 0, delay: 0, comp: false }, tracks: []
-    };
-    state.projects.unshift(p);
-    saveProjects();
-    openProject(p.id);
-  };
-
-  $('backToLibBtn').onclick = () => {
-    stopPlayback();
-    $('studioScreen').classList.add('hidden');
-    $('libraryScreen').classList.remove('hidden');
-    renderLibrary();
-  };
-
-  // Studio Tabs
-  $('studioTabs').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-tab]');
-    if (!btn) return;
-    $('studioTabs').querySelectorAll('button').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const tab = btn.dataset.tab;
-    $('tabTimeline').classList.toggle('hidden', tab !== 'timeline');
-    $('tabLyrics').classList.toggle('hidden', tab !== 'lyrics');
-    $('tabSettings').classList.toggle('hidden', tab !== 'settings');
-  });
-
-  $('lyricsInput').addEventListener('input', () => {
-    const p = currentProject();
-    if (p) { p.lyrics = $('lyricsInput').value; saveProjects(); }
-  });
-
-  // BPM & Tap Tempo
-  $('bpmMinus').onclick = () => { const p = currentProject(); p.bpm = Math.max(40, p.bpm - 1); $('bpmVal').textContent = p.bpm; $('bpmBadge').textContent = p.bpm + ' BPM'; renderStudio(); };
-  $('bpmPlus').onclick = () => { const p = currentProject(); p.bpm = Math.min(240, p.bpm + 1); $('bpmVal').textContent = p.bpm; $('bpmBadge').textContent = p.bpm + ' BPM'; renderStudio(); };
-  $('tapTempoBtn').onclick = () => {
-    const now = performance.now();
-    tapTimes = tapTimes.filter(t => now - t < 2500);
-    tapTimes.push(now);
-    if (tapTimes.length >= 2) {
-      const avg = (tapTimes[tapTimes.length - 1] - tapTimes[0]) / (tapTimes.length - 1);
-      const bpm = Math.max(40, Math.min(240, Math.round(60000 / avg)));
-      const p = currentProject();
-      p.bpm = bpm; $('bpmVal').textContent = bpm; $('bpmBadge').textContent = bpm + ' BPM'; renderStudio();
+      toast('Gagal decode audio mikrofon.');
     }
   };
 
-  // Transport buttons
-  $('recordBtn').onclick = toggleRecord;
-  $('playBtn').onclick = togglePlayback;
-  $('rewindBtn').onclick = () => { state.playhead = 0; $('playhead').style.left = '0px'; $('timeDisplay').textContent = formatTime(0); };
-  $('metroBtn').onclick = () => { state.metroOn = !state.metroOn; $('metroBtn').classList.toggle('active', state.metroOn); toast(state.metroOn ? 'Metronom aktif' : 'Metronom mati'); };
-  $('undoBtn').onclick = () => {
-    const p = currentProject();
-    if (!p || !state.history.length) return;
-    state.redoStack.push(JSON.stringify({ tracks: p.tracks.map(t => ({ ...t, clips: t.clips.map(c => ({ ...c, buffer: undefined })) })) }));
-    const prev = JSON.parse(state.history.pop());
-    p.tracks = prev.tracks;
-    renderStudio();
-    toast('Undo');
+  activeRecorder.start(250);
+  state.isRecording = true;
+  vrecBars = [];
+  vrecStartMs = performance.now();
+  document.getElementById('btn-rec')?.classList.add('live');
+  document.getElementById('vrec-btn-rec')?.classList.add('live');
+  const tickMeter = () => {
+    if (!state.isRecording || !vrecAnalyser) return;
+    const data = new Uint8Array(vrecAnalyser.frequencyBinCount);
+    vrecAnalyser.getByteTimeDomainData(data);
+    let sum = 0;
+    for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
+    vrecBars.push(Math.min(1, Math.sqrt(sum / data.length) * 3.5));
+    drawVrecCanvas();
+    vrecRaf = requestAnimationFrame(tickMeter);
   };
-  $('redoBtn').onclick = () => {
-    const p = currentProject();
-    if (!p || !state.redoStack.length) return;
-    state.history.push(JSON.stringify({ tracks: p.tracks.map(t => ({ ...t, clips: t.clips.map(c => ({ ...c, buffer: undefined })) })) }));
-    const next = JSON.parse(state.redoStack.pop());
-    p.tracks = next.tracks;
-    renderStudio();
-    toast('Redo');
-  };
+  tickMeter();
+  vrecTimerInt = setInterval(() => {
+    const s = (performance.now() - vrecStartMs) / 1000;
+    document.getElementById('vrec-timer').textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}.${Math.floor((s%1)*10)}`;
+  }, 100);
+  toast('Merekam mikrofon...');
+}
 
-  // Modals close
-  document.querySelectorAll('[data-close]').forEach(btn => {
-    btn.onclick = () => $(btn.dataset.close).classList.add('hidden');
+function stopVoiceRecord() {
+  state.isRecording = false;
+  cancelAnimationFrame(vrecRaf);
+  clearInterval(vrecTimerInt);
+  document.getElementById('btn-rec')?.classList.remove('live');
+  document.getElementById('vrec-btn-rec')?.classList.remove('live');
+  if (activeRecorder && activeRecorder.state !== 'inactive') activeRecorder.stop();
+  else cleanupMic();
+}
+
+function cleanupMic() {
+  if (activeMicStream) {
+    activeMicStream.getTracks().forEach(t => t.stop());
+    activeMicStream = null;
+  }
+}
+
+function addDecodedClip(buf, name) {
+  const p = getProj(); if (!p) return;
+  let t = getTrack();
+  if (!t) { addTrack('vocal', false); t = getTrack(); }
+  const barSec = 4 * (60 / (p.bpm || 120));
+  const bufId = uid('buf');
+  audioBuffers.set(bufId, buf);
+  t.clips.push({
+    id: uid('c'), bufId, name, start: state.playhead,
+    len: Math.max(0.25, buf.duration / barSec), offsetSec: 0,
+    fadeIn: 0, fadeOut: 0, transpose: 0, gainDb: 0, stretch: 1,
+    peaks: computePeaks(buf, 48)
   });
+  pushHist(); renderStudio();
+}
 
-  // Add Track
-  const openAddTrack = () => $('addTrackModal').classList.remove('hidden');
-  $('addTrackQuick').onclick = openAddTrack;
-  $('emptyAddTrackBtn').onclick = openAddTrack;
+function computePeaks(buf, n) {
+  const ch = buf.getChannelData(0), step = Math.max(1, Math.floor(ch.length / n)), out = [];
+  for (let i = 0; i < n; i++) {
+    let max = 0;
+    for (let j = 0; j < step; j++) { const v = Math.abs(ch[i*step+j] || 0); if (v > max) max = v; }
+    out.push(max);
+  }
+  return out;
+}
 
-  document.querySelectorAll('[data-add-type]').forEach(btn => {
-    btn.onclick = () => {
-      const p = currentProject();
-      const type = btn.dataset.addType;
-      snapshot();
-      const t = { id: uid('trk'), name: type + ' ' + (p.tracks.length + 1), type, volume: 0.9, mute: false, solo: false, clips: [] };
-      p.tracks.push(t);
-      state.selectedTrackId = t.id;
-      $('addTrackModal').classList.add('hidden');
-      renderStudio();
-      toast('Track ' + t.name + ' ditambahkan');
-    };
+document.getElementById('file-audio').addEventListener('change', async e => {
+  const f = e.target.files?.[0]; if (!f) return;
+  try {
+    const ab = await f.arrayBuffer();
+    const buf = await getAudio().decodeAudioData(ab.slice(0));
+    addDecodedClip(buf, f.name.replace(/\.[^.]+$/, ''));
+    toast('Audio diimpor');
+  } catch (err) { toast('Format audio tidak terbaca'); }
+  e.target.value = '';
+});
+
+/* FX Studio */
+function setFxTab(tab) {
+  state.fxTab = tab;
+  ['chain','presets','browse'].forEach(t => {
+    document.getElementById('fx-mode-' + t)?.classList.toggle('active', t === tab);
+    document.getElementById('fx-pane-' + t)?.classList.toggle('hidden', t !== tab);
   });
+  if (tab === 'presets') renderPresetsGrid();
+  if (tab === 'browse') renderFxCatalog();
+}
+function updateMasterBlend(v) {
+  const t = getTrack(); if (!t) return;
+  t.fxBlend = +v;
+  document.getElementById('fx-blend-val').textContent = v + '%';
+  saveAll();
+}
+function saveCurrentPreset() {
+  const t = getTrack(); if (!t || !t.effects.length) { toast('Tambahkan minimal 1 efek dulu'); return; }
+  const name = `Preset ${state.presets.length + 1}`;
+  state.presets.unshift({ id: uid('pre'), name, color: PALETTE[state.presets.length % PALETTE.length], effects: JSON.parse(JSON.stringify(t.effects)) });
+  savePresets(); setFxTab('presets'); toast(`"${name}" disimpan`);
+}
+function applyPreset(pid) {
+  const pr = state.presets.find(x => x.id === pid);
+  const t = getTrack(); if (!pr || !t) return;
+  t.effects = JSON.parse(JSON.stringify(pr.effects));
+  pushHist(); openFxSheet(t.id); setFxTab('chain'); toast(`Preset "${pr.name}" diterapkan`);
+}
+function renderPresetsGrid() {
+  const grid = document.getElementById('fx-presets-grid'); if (!grid) return;
+  if (!state.presets.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;font-size:13px;color:var(--text-2);padding:16px 0;text-align:center;">Belum ada preset tersimpan. Susun efek di Rantai FX lalu simpan.</div>`;
+    return;
+  }
+  grid.innerHTML = state.presets.map(pr => `<button class="preset-tile" onclick="applyPreset('${pr.id}')">
+    <div class="preset-art" style="background:${pr.color};">FX</div>
+    <div class="truncate" style="font-size:12px;font-weight:700;color:var(--text);">${pr.name}</div>
+  </button>`).join('');
+}
+function renderFxCatalog() {
+  const catStrip = document.getElementById('fx-cat-strip');
+  if (catStrip) {
+    catStrip.innerHTML = FX_CATS.map(c => `<button class="tab-pill ${state.fxCat===c?'active':''}" onclick="state.fxCat='${c}';renderFxCatalog()">${c}</button>`).join('');
+  }
+  const q = (document.getElementById('fx-search')?.value || '').toLowerCase();
+  const list = FX_CATALOG.filter(f =>
+    (state.fxCat === 'Semua' || state.fxCat === 'Recommended' || f.cat === state.fxCat) &&
+    (!q || f.name.toLowerCase().includes(q) || f.desc.toLowerCase().includes(q))
+  );
+  document.getElementById('fx-catalog-list').innerHTML = list.map(f => `<button class="list-row" onclick="addFx('${f.id}')">
+    <div><div style="font-size:14px;font-weight:600;">${f.name}</div><div style="font-size:12px;color:var(--text-2);">${f.desc}</div></div>
+    <span class="btn-soft active">+</span>
+  </button>`).join('');
+}
+function openFxSheet(tid) {
+  const p = getProj();
+  if (!p || !p.tracks.length) { toast('Tambahkan track dulu'); return; }
+  state.selTrackId = tid || state.selTrackId || p.tracks[0].id;
+  const t = getTrack();
+  document.getElementById('fx-sheet-title').textContent = `FX Studio · ${t.name}`;
+  const bl = t.fxBlend ?? 100;
+  document.getElementById('fx-blend-slider').value = bl;
+  document.getElementById('fx-blend-val').textContent = bl + '%';
+  document.getElementById('fx-active-list').innerHTML = t.effects.length
+    ? t.effects.map((fx, i) => {
+        const def = FX_CATALOG.find(x => x.id === fx.id) || fx;
+        const on = fx.enabled !== false;
+        const sliders = (def.params || []).map(pm => `
+          <div style="margin-top:8px;">
+            <div class="flex justify-between" style="font-size:11px;font-weight:600;margin-bottom:4px;">
+              <span>${pm.l}</span><span class="num">${fx.params[pm.k]}${pm.u}</span>
+            </div>
+            <input type="range" min="${pm.min}" max="${pm.max}" step="${pm.step}" value="${fx.params[pm.k]}"
+              oninput="setFxParam(${i},'${pm.k}',this.value,'${pm.u}',this)" />
+          </div>`).join('');
+        return `<div class="fx-card ${def.stone ? 'stone' : ''}" style="opacity:${on ? 1 : 0.5};">
+          <div class="flex items-center justify-between gap-2">
+            <div><div style="font-size:14px;font-weight:700;">${fx.name}</div><div style="font-size:11px;opacity:0.75;">${def.desc || ''}</div></div>
+            <div class="flex items-center gap-1">
+              <button class="btn-soft ${on?'active':''}" onclick="toggleFxBypass(${i})">${on ? 'ON' : 'OFF'}</button>
+              <button class="btn-soft" style="color:var(--rec);" onclick="removeFx(${i})">Hapus</button>
+            </div>
+          </div>
+          ${sliders}
+        </div>`;
+      }).join('')
+    : `<div style="font-size:13px;color:var(--text-2);padding:8px 0;">Belum ada efek terpasang di <b>${t.name}</b>.</div>`;
+  renderFxCatalog();
+  renderPresetsGrid();
+  openModal('modal-fx');
+}
+function addFx(fxId) {
+  const t = getTrack(); if (!t) return;
+  const def = FX_CATALOG.find(x => x.id === fxId); if (!def) return;
+  const params = {}; def.params.forEach(pm => { params[pm.k] = pm.v; });
+  t.effects.push({ id: def.id, name: def.name, enabled: true, params });
+  pushHist(); openFxSheet(t.id); setFxTab('chain'); renderStudio(); toast(`${def.name} ditambahkan`);
+}
+function toggleFxBypass(i) {
+  const t = getTrack(); if (!t || !t.effects[i]) return;
+  t.effects[i].enabled = t.effects[i].enabled === false ? true : false;
+  pushHist(); openFxSheet(t.id);
+}
+function removeFx(i) { const t = getTrack(); if (!t) return; t.effects.splice(i, 1); pushHist(); openFxSheet(t.id); renderStudio(); }
+function setFxParam(i, k, v, u, inputEl) {
+  const t = getTrack(); if (!t || !t.effects[i]) return;
+  t.effects[i].params[k] = +v;
+  const lbl = inputEl.previousElementSibling?.querySelector('.num');
+  if (lbl) lbl.textContent = v + u;
+  saveAll();
+}
 
-  $('importAudioBtn').onclick = () => $('audioFileInput').click();
-  $('audioFileInput').onchange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const p = currentProject();
-    const ctx = getCtx();
+function connectFxChain(ctx, inputNode, track) {
+  let node = inputNode;
+  (track.effects || []).forEach(fx => {
+    if (fx.enabled === false) return;
+    const pm = fx.params || {};
     try {
-      const buf = await ctx.decodeAudioData(await file.arrayBuffer());
-      snapshot();
-      let t = p.tracks.find(x => x.id === state.selectedTrackId);
-      if (!t) {
-        t = { id: uid('trk'), name: file.name.slice(0, 14), type: 'Audio', volume: 0.9, mute: false, solo: false, clips: [] };
-        p.tracks.push(t);
-        state.selectedTrackId = t.id;
+      if (fx.id === 'denoise') {
+        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = pm.freq || 110;
+        node.connect(hp); node = hp;
+      } else if (fx.id === 'graphic_eq' || fx.id === 'eq3m') {
+        const lo = ctx.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 180; lo.gain.value = pm.low || 0;
+        const md = ctx.createBiquadFilter(); md.type = 'peaking'; md.frequency.value = 1200; md.gain.value = pm.mid || 0;
+        const hi = ctx.createBiquadFilter(); hi.type = 'highshelf'; hi.frequency.value = 4500; hi.gain.value = pm.high || 0;
+        node.connect(lo); lo.connect(md); md.connect(hi); node = hi;
+      } else if (['teclab_ba2a','mb_comp','compander','digi_comp','fbk_comp','clean_limiter','bl_1176','gtr_squeeze'].includes(fx.id)) {
+        const cp = ctx.createDynamicsCompressor();
+        cp.threshold.value = pm.thresh ?? pm.ceil ?? -18;
+        cp.ratio.value = pm.ratio ?? (fx.id === 'clean_limiter' ? 12 : 4);
+        node.connect(cp); node = cp;
+      } else if (fx.id === 'filter_echo' || fx.id === 'reverb') {
+        const d = ctx.createDelay(1.0); d.delayTime.value = pm.time || 0.14;
+        const g = ctx.createGain(); g.gain.value = (pm.mix || 25) / 150;
+        node.connect(d); d.connect(g); g.connect(node);
+      } else if (fx.id === 'vocal_enhancer' || fx.id === 'shaper') {
+        const hi = ctx.createBiquadFilter(); hi.type = 'highshelf'; hi.frequency.value = 3200;
+        hi.gain.value = ((pm.amount ?? pm.attack ?? 50) / 100) * 6;
+        node.connect(hi); node = hi;
       }
-      t.clips.push({ id: uid('clip'), name: file.name.slice(0, 14), start: state.playhead, offset: 0, duration: buf.duration, gain: 1, fade: 0, transpose: 0, reverse: false, buffer: buf });
-      $('addTrackModal').classList.add('hidden');
-      renderStudio();
-      toast('Audio diimpor');
-    } catch (err) { toast('Gagal memuat file audio'); }
-    e.target.value = '';
-  };
+    } catch (e) {}
+  });
+  return node;
+}
 
-  // Clip More controls
-  $('clipGainSlider').oninput = (e) => { const f = findSelectedClip(); if (f) { f.clip.gain = parseFloat(e.target.value); saveProjects(); } };
-  $('clipFadeSlider').oninput = (e) => { const f = findSelectedClip(); if (f) { f.clip.fade = parseFloat(e.target.value); saveProjects(); } };
-  $('clipTransposeSlider').oninput = (e) => { const f = findSelectedClip(); if (f) { f.clip.transpose = parseInt(e.target.value, 10); saveProjects(); } };
-  $('clipReverseBtn').onclick = () => { const f = findSelectedClip(); if (f) { f.clip.reverse = !f.clip.reverse; toast(f.clip.reverse ? 'Reverse aktif' : 'Reverse mati'); } };
-  $('clipNormalizeBtn').onclick = () => { const f = findSelectedClip(); if (f) { f.clip.gain = 1; $('clipGainSlider').value = 1; toast('Dinormalisasi'); } };
-  $('clipDeleteModalBtn').onclick = () => {
-    const f = findSelectedClip();
-    if (!f) return;
-    snapshot();
-    f.track.clips = f.track.clips.filter(c => c.id !== f.clip.id);
-    state.selectedClipId = null;
-    $('clipMoreModal').classList.add('hidden');
-    hideClipBar();
-    renderStudio();
-    toast('Clip dihapus');
-  };
+/* Mixer */
+function openMixer() {
+  const p = getProj(); if (!p) return;
+  const el = document.getElementById('mixer-channels');
+  el.innerHTML = p.tracks.map(t => `<div class="mixer-strip">
+    <div class="truncate" style="font-size:11px;font-weight:700;width:100%;text-align:center;">${t.name}</div>
+    <input type="range" min="0" max="1" step="0.01" value="${t.vol}" oninput="setTrackVol('${t.id}',this.value)" />
+    <span style="font-size:10px;color:var(--text-2);">Pan</span>
+    <input type="range" min="-1" max="1" step="0.05" value="${t.pan}" oninput="setTrackPan('${t.id}',this.value)" />
+    <div class="flex gap-1">
+      <button class="ms-btn ${t.muted?'m-on':''}" onclick="toggleMute('${t.id}');openMixer()">M</button>
+      <button class="ms-btn ${t.solo?'s-on':''}" onclick="toggleSolo('${t.id}');openMixer()">S</button>
+    </div>
+    <button class="btn-soft" style="padding:3px 8px;font-size:10px;" onclick="closeModal('modal-mixer');openFxSheet('${t.id}')">FX</button>
+  </div>`).join('') + `<div class="mixer-strip" style="border-color:var(--accent);">
+    <div style="font-size:11px;font-weight:800;color:var(--accent);">MASTER</div>
+    <input type="range" min="0" max="1.2" step="0.01" value="${p.masterVol||0.9}" oninput="setMasterVol(this.value)" />
+  </div>`;
+  openModal('modal-mixer');
+}
+function setTrackVol(id, v) { const t = getTrack(id); if (t) { t.vol = +v; saveAll(); } }
+function setTrackPan(id, v) { const t = getTrack(id); if (t) { t.pan = +v; saveAll(); } }
+function setMasterVol(v) { const p = getProj(); if (p) { p.masterVol = +v; saveAll(); } }
+function runAutoMix() {
+  const p = getProj(); if (!p || !p.tracks.length) return;
+  p.tracks.forEach((t, i) => { t.vol = t.type === 'vocal' ? 0.92 : 0.72; t.pan = t.type === 'vocal' ? 0 : (i % 2 === 0 ? -0.2 : 0.2); });
+  pushHist(); openMixer(); toast('AutoMix selesai');
+}
 
-  // FX Modal
-  $('openFxBtn').onclick = () => {
-    const p = currentProject();
-    if (!p) return;
-    const eqBox = $('eqBox');
-    const freqs = ['100', '320', '1k', '3.2k', '10k'];
-    eqBox.innerHTML = '';
-    freqs.forEach((f, idx) => {
-      const b = document.createElement('div');
-      b.className = 'eq-band';
-      b.innerHTML = `<input type="range" min="-12" max="12" step="1" value="${(p.eq && p.eq[idx]) || 0}" /><span>${f}</span>`;
-      b.querySelector('input').oninput = (ev) => { p.eq[idx] = parseInt(ev.target.value, 10); saveProjects(); };
-      eqBox.appendChild(b);
+/* Playback & Metronome */
+function togglePlay() {
+  if (state.isPlaying) { stopPlay(); return; }
+  const p = getProj(); if (!p) return;
+  const ctx = getAudio();
+  state.isPlaying = true;
+  document.getElementById('btn-play').classList.add('active');
+  document.getElementById('play-ico').innerHTML = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+  playStartTime = ctx.currentTime;
+  playStartBar = state.playhead;
+  scheduleClips(ctx, p, playStartBar);
+  if (state.metroOn && !state.isRecording) startMetronome();
+
+  const barSec = 4 * (60 / (p.bpm || 120));
+  const loop = () => {
+    if (!state.isPlaying) return;
+    state.playhead = playStartBar + ((ctx.currentTime - playStartTime) / barSec);
+    updatePlayheadDOM();
+    playRaf = requestAnimationFrame(loop);
+  };
+  playRaf = requestAnimationFrame(loop);
+}
+function stopPlay() {
+  state.isPlaying = false;
+  cancelAnimationFrame(playRaf);
+  stopMetronome();
+  activeNodes.forEach(n => { try { n.stop(); } catch (e) {} });
+  activeNodes = [];
+  document.getElementById('btn-play')?.classList.remove('active');
+  const pi = document.getElementById('play-ico');
+  if (pi) pi.innerHTML = '<path d="M7 5v14l12-7Z"/>';
+}
+function rewind() { state.playhead = 0; updatePlayheadDOM(); }
+function toggleMetro() {
+  state.metroOn = !state.metroOn;
+  document.getElementById('btn-metro').classList.toggle('active', state.metroOn);
+  if (!state.metroOn) stopMetronome();
+  else if (state.isPlaying && !state.isRecording) startMetronome();
+  toast(state.metroOn ? 'Metronom aktif' : 'Metronom mati');
+}
+function startMetronome() {
+  stopMetronome();
+  const p = getProj();
+  const bpm = p?.bpm || 120;
+  const vol = ((p?.metroVol ?? 45) / 100) * 0.25;
+  const ctx = getAudio();
+  metroTimer = setInterval(() => {
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.frequency.value = 1000; g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.06);
+  }, (60 / bpm) * 1000);
+}
+function stopMetronome() { clearInterval(metroTimer); metroTimer = null; }
+
+function scheduleClips(ctx, p, fromBar) {
+  const barSec = 4 * (60 / (p.bpm || 120));
+  const anySolo = p.tracks.some(t => t.solo);
+  p.tracks.forEach(t => {
+    if (t.muted || (anySolo && !t.solo)) return;
+    const g = ctx.createGain(); g.gain.value = (t.vol ?? 0.85) * (p.masterVol ?? 0.9);
+    const out = connectFxChain(ctx, g, t);
+    out.connect(ctx.destination);
+    t.clips.forEach(c => {
+      if (!c.bufId || !audioBuffers.has(c.bufId)) return;
+      if (c.start + c.len <= fromBar) return;
+      const src = ctx.createBufferSource();
+      src.buffer = audioBuffers.get(c.bufId);
+      src.playbackRate.value = Math.pow(2, (c.transpose || 0) / 12) * (c.stretch || 1);
+      const cg = ctx.createGain();
+      cg.gain.value = Math.pow(10, (c.gainDb || 0) / 20);
+      src.connect(cg); cg.connect(g);
+      const when = ctx.currentTime + Math.max(0, (c.start - fromBar) * barSec);
+      const offset = c.offsetSec || 0;
+      const dur = Math.min(c.len * barSec, Math.max(0.05, src.buffer.duration - offset));
+      src.start(when, offset, dur);
+      activeNodes.push(src);
     });
-    $('fxModal').classList.remove('hidden');
-  };
+  });
+}
 
-  // Mixer Modal
-  $('openMixerBtn').onclick = () => {
-    const p = currentProject();
-    if (!p) return;
-    const list = $('mixerList');
-    list.innerHTML = '';
-    if (!p.tracks.length) list.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">Belum ada track.</div>';
-    p.tracks.forEach(t => {
-      const r = document.createElement('div');
-      r.className = 'row';
-      r.innerHTML = `<strong>${t.name}</strong><input type="range" min="0" max="1.2" step="0.05" value="${t.volume ?? 0.9}" />`;
-      r.querySelector('input').oninput = (ev) => { t.volume = parseFloat(ev.target.value); saveProjects(); };
-      list.appendChild(r);
+/* Export WAV & JSON */
+function exportJson() {
+  const p = getProj(); if (!p) return;
+  downloadBlob(new Blob([JSON.stringify(p, null, 2)], { type:'application/json' }), p.name.replace(/\s+/g,'_') + '.json');
+  toast('JSON diunduh');
+}
+async function exportWav() {
+  const p = getProj(); if (!p || !p.tracks.length) { toast('Belum ada track'); return; }
+  const barSec = 4 * (60 / (p.bpm || 120));
+  let maxBar = 2;
+  p.tracks.forEach(t => t.clips.forEach(c => { maxBar = Math.max(maxBar, c.start + c.len); }));
+  const sr = 44100;
+  const off = new OfflineAudioContext(2, Math.ceil(maxBar * barSec * sr), sr);
+  const anySolo = p.tracks.some(t => t.solo);
+  p.tracks.forEach(t => {
+    if (t.muted || (anySolo && !t.solo)) return;
+    const g = off.createGain(); g.gain.value = (t.vol ?? 0.85) * (p.masterVol ?? 0.9);
+    const out = connectFxChain(off, g, t);
+    out.connect(off.destination);
+    t.clips.forEach(c => {
+      if (!c.bufId || !audioBuffers.has(c.bufId)) return;
+      const s = off.createBufferSource(); s.buffer = audioBuffers.get(c.bufId);
+      s.playbackRate.value = Math.pow(2, (c.transpose || 0) / 12) * (c.stretch || 1);
+      const cg = off.createGain(); cg.gain.value = Math.pow(10, (c.gainDb || 0) / 20);
+      s.connect(cg); cg.connect(g);
+      s.start(c.start * barSec, c.offsetSec || 0, Math.min(c.len * barSec, s.buffer.duration));
     });
-    $('mixerModal').classList.remove('hidden');
-  };
-  $('autoMixBtn').onclick = () => {
-    const p = currentProject();
-    p.tracks.forEach(t => { t.volume = t.type === 'Drum' ? 0.8 : 0.9; });
-    $('openMixerBtn').click();
-    toast('AutoMix diterapkan');
-  };
+  });
+  const rendered = await off.startRendering();
+  downloadBlob(bufferToWav16(rendered), p.name.replace(/\s+/g,'_') + '.wav');
+  toast('Mixdown WAV selesai');
+}
+function bufferToWav16(buf) {
+  const ch = buf.numberOfChannels, sr = buf.sampleRate, len = buf.length * ch * 2;
+  const ab = new ArrayBuffer(44 + len), dv = new DataView(ab);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0,'RIFF'); dv.setUint32(4, 36 + len, true); ws(8,'WAVE'); ws(12,'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * ch * 2, true); dv.setUint16(32, ch * 2, true);
+  dv.setUint16(34, 16, true); ws(36,'data'); dv.setUint32(40, len, true);
+  let off = 44;
+  for (let i = 0; i < buf.length; i++) {
+    for (let c = 0; c < ch; c++) {
+      const s = Math.max(-1, Math.min(1, buf.getChannelData(c)[i]));
+      dv.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true); off += 2;
+    }
+  }
+  return new Blob([ab], { type:'audio/wav' });
+}
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
 
-  // Export Modal
-  $('openExportBtn').onclick = () => $('exportModal').classList.remove('hidden');
-  $('exportWavBtn').onclick = exportWav;
-  $('exportJsonBtn').onclick = () => {
-    const p = currentProject();
-    downloadBlob(new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }), p.name.replace(/\s+/g, '_') + '.json');
-    toast('JSON diekspor');
-  };
+window.addEventListener('DOMContentLoaded', () => {
+  loadAll();
+  showScreen('library');
+  initGestures();
+});
+</script>
+<!-- ===== TAMBAHAN: Y2K flip-phone skin, perbaikan bug, fitur baru ===== -->
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--canvas:#DCEBFF;--surface:#FFFFFF;--surface-2:#EEF4FF;--glass:rgba(255,255,255,.9);--text:#14205C;--text-2:#4B5A99;--border:#B9CCFF;--glass-border:#8FAAFF;--accent:#2F5BFF;--accent-soft:#FFE0F1;--rec:#FF3D9A;--shadow:3px 3px 0 rgba(20,32,92,.18)}
+body.dark{--canvas:#10153A;--surface:#1B2257;--surface-2:#252E6E;--glass:rgba(27,34,87,.92);--text:#F2F5FF;--text-2:#B7C3FF;--border:#3B49A0;--glass-border:#5567D0;--accent:#6E8BFF;--accent-soft:#4A2160}
+body{background-image:radial-gradient(var(--border) 1px,transparent 1.5px);background-size:14px 14px}
+h1,h2,h3,#proj-title,#timecode,.btn-primary{font-family:'Pixelify Sans',system-ui,sans-serif}
+.btn-primary,.btn-soft,.proj-card,.clip-action-bar{border:2px solid var(--text);box-shadow:var(--shadow)}
+.btn-soft{box-shadow:2px 2px 0 rgba(20,32,92,.18)}
+.proj-card{border-radius:18px 18px 8px 8px;border-top-width:10px}
+.clip{border-radius:10px;touch-action:none}
+.playhead{background:var(--rec)}
+button{transition:transform .18s cubic-bezier(.3,1.8,.5,1),background-color .2s}
+button:active{transform:scale(.92)}
+.backdrop{animation:fd .2s}.backdrop>*{animation:up .32s cubic-bezier(.2,1.2,.4,1)}
+@keyframes fd{from{opacity:0}}@keyframes up{from{transform:translateY(40px)}}
+#x-fab{position:absolute;right:14px;bottom:148px;z-index:25;width:44px;height:44px;border-radius:14px;background:var(--rec);color:#fff;border:2px solid var(--text);box-shadow:var(--shadow);font:700 22px 'Pixelify Sans',system-ui}
+#x-sheet{position:fixed;inset:0;z-index:200;background:rgba(10,15,50,.45);display:flex;align-items:flex-end}
+#x-box{width:100%;max-height:75dvh;overflow:auto;background:var(--surface);border:2px solid var(--text);border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#x-box input{padding:10px;border:2px solid var(--border);border-radius:10px;background:var(--surface-2);font-size:15px}
+.x-row{display:grid;grid-template-columns:44px repeat(16,minmax(14px,1fr));gap:3px;align-items:center;font-size:10px}
+.x-row button{height:30px;border-radius:5px;background:var(--surface-2);border:1px solid var(--border)}
+.x-row button.on{background:var(--rec)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const barSec=p=>240/(p.bpm||120), rate=c=>Math.pow(2,(c.transpose||0)/12)*(c.stretch||1);
+let loopOn=false, recBar=0;
 
-  // Init
-  loadProjects();
-  renderLibrary();
+/* BUG: audio hilang setelah aplikasi ditutup -> simpan ke IndexedDB */
+let db; const put=audioBuffers.set.bind(audioBuffers);
+const open=indexedDB.open('ditlab_audio',1);
+open.onupgradeneeded=()=>open.result.createObjectStore('a');
+const save=(id,b)=>{try{db&&db.transaction('a','readwrite').objectStore('a').put({sr:b.sampleRate,ch:[...Array(b.numberOfChannels)].map((_,i)=>b.getChannelData(i).slice())},id)}catch(e){}};
+audioBuffers.set=(id,b)=>{put(id,b);save(id,b);return audioBuffers};
+open.onsuccess=()=>{db=open.result;audioBuffers.forEach((b,id)=>save(id,b));
+  db.transaction('a').objectStore('a').openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;
+    const v=c.value,b=new AudioBuffer({numberOfChannels:v.ch.length,length:v.ch[0].length,sampleRate:v.sr});
+    v.ch.forEach((d,i)=>b.copyToChannel(d,i));put(c.key,b);c.continue()}};
+
+/* BUG: pan, FX blend, Gater, Chorus tidak berbunyi */
+const baseFx=connectFxChain;
+connectFxChain=(ctx,input,t)=>{
+  const entry=ctx.createGain(),sum=ctx.createGain(),dry=ctx.createGain(),wet=ctx.createGain(),pan=ctx.createStereoPanner();
+  const b=(t.fxBlend??100)/100;dry.gain.value=1-b;wet.gain.value=b;pan.pan.value=t.pan||0;
+  input.connect(entry);input.connect(dry);dry.connect(sum);
+  let n=baseFx(ctx,entry,t);
+  (t.effects||[]).filter(f=>f.enabled!==false&&(f.id==='gater'||f.id==='st_chorus')).forEach(f=>{
+    const out=ctx.createGain(),lfo=ctx.createOscillator(),amt=ctx.createGain(),d=(f.params.depth??50)/100;
+    lfo.frequency.value=f.params.rate||2;lfo.connect(amt);
+    if(f.id==='gater'){lfo.type='square';out.gain.value=1-d/2;amt.gain.value=d/2;amt.connect(out.gain);n.connect(out)}
+    else{const dl=ctx.createDelay(.1);dl.delayTime.value=.022;amt.gain.value=d*.006;amt.connect(dl.delayTime);n.connect(out);n.connect(dl);dl.connect(out)}
+    lfo.start();if(ctx===audioCtx)activeNodes.push(lfo);n=out});
+  n.connect(wet);wet.connect(sum);sum.connect(pan);return pan};
+
+/* BUG: fade diabaikan, stretch terpotong, putar dari tengah mengulang clip */
+function render(ctx,p,from,t0){
+  const solo=p.tracks.some(t=>t.solo),bs=barSec(p);
+  p.tracks.forEach(t=>{if(t.muted||(solo&&!t.solo))return;
+    const g=ctx.createGain();g.gain.value=(t.vol??.85)*(p.masterVol??.9);
+    connectFxChain(ctx,g,t).connect(ctx.destination);
+    t.clips.forEach(c=>{const buf=audioBuffers.get(c.bufId);if(!buf||c.start+c.len<=from)return;
+      const r=rate(c),len=c.len*bs,skip=Math.max(0,(from-c.start)*bs),off=(c.offsetSec||0)+skip*r;
+      const dur=Math.min((len-skip)*r,buf.duration-off);if(dur<=0)return;
+      const s=ctx.createBufferSource(),cg=ctx.createGain(),v=Math.pow(10,(c.gainDb||0)/20);
+      s.buffer=buf;s.playbackRate.value=r;s.connect(cg);cg.connect(g);
+      const when=t0+Math.max(0,(c.start-from)*bs),end=when+dur/r;
+      const fi=Math.min(c.fadeIn||0,len),fo=Math.min(c.fadeOut||0,len);
+      cg.gain.setValueAtTime(fi>skip?v*skip/fi:v,when);
+      if(fi>skip)cg.gain.linearRampToValueAtTime(v,when+fi-skip);
+      if(fo){const fs=Math.max(when+Math.max(0,fi-skip),end-fo);cg.gain.setValueAtTime(v,fs);cg.gain.linearRampToValueAtTime(0,Math.max(fs,end))}
+      s.start(when,off,dur);if(ctx===audioCtx)activeNodes.push(s)})})}
+scheduleClips=(ctx,p,from)=>render(ctx,p,from,ctx.currentTime);
+exportWav=async()=>{const p=getProj();if(!p||!p.tracks.length)return toast('Belum ada track');
+  const end=Math.max(2,...p.tracks.flatMap(t=>t.clips.map(c=>c.start+c.len)));
+  const off=new OfflineAudioContext(2,Math.ceil(end*barSec(p)*44100),44100);render(off,p,0,0);
+  downloadBlob(bufferToWav16(await off.startRendering()),p.name.replace(/\s+/g,'_')+'.wav');toast('Mixdown WAV selesai')};
+
+/* BUG: reverse ikut membalik duplikat */
+const baseRev=clipReverse;
+clipReverse=()=>{const i=getClip(),b=i&&audioBuffers.get(i.clip.bufId);
+  if(b){const n=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:b.length,sampleRate:b.sampleRate});
+    for(let c=0;c<b.numberOfChannels;c++)n.copyToChannel(b.getChannelData(c),c);i.clip.bufId=uid('buf');put(i.clip.bufId,n)}
+  baseRev();if(b)save(i.clip.bufId,audioBuffers.get(i.clip.bufId))};
+
+/* BUG: metronom meleset dari beat pertama */
+startMetronome=()=>{stopMetronome();const p=getProj(),ctx=getAudio(),beat=60/(p.bpm||120),vol=(p.metroVol??45)/400;
+  let k=Math.ceil(state.playhead*4-.01);
+  const tick=()=>{let at;while((at=playStartTime+(k-playStartBar*4)*beat)<ctx.currentTime+.15){
+    const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=k%4?1000:1500;
+    g.gain.setValueAtTime(vol||.001,at);g.gain.exponentialRampToValueAtTime(.001,at+.05);
+    o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+.06);k++}};
+  tick();metroTimer=setInterval(tick,40)};
+
+/* BUG: demo loop & beat tidak bersuara */
+function beatBuf(p,grid){const ctx=getAudio(),sr=ctx.sampleRate,L=Math.round(barSec(p)*sr),b=ctx.createBuffer(1,L,sr),d=b.getChannelData(0);
+  grid.forEach((row,r)=>row.forEach((on,s)=>{if(!on)return;const a=Math.round(s*L/16);
+    for(let i=0;i<sr*.25&&a+i<L;i++){const x=i/sr;d[a+i]+=r===0?Math.sin(2*Math.PI*(50*x+4*(1-Math.exp(-x*25))))*Math.exp(-x*12)*.8:(Math.random()*2-1)*Math.exp(-x*(r===1?18:70))*(r===1?.45:.25)}}));return b}
+const steps=a=>[...Array(16)].map((_,i)=>a.includes(i));
+const baseDemo=insertDemoLoop;
+insertDemoLoop=(n,ty)=>{baseDemo(n,ty);const c=getTrack()?.clips.at(-1),p=getProj();if(!c)return;
+  const one=beatBuf(p,[steps([0,6,8]),steps([4,12]),steps([0,2,4,6,8,10,12,14])]),two=getAudio().createBuffer(1,one.length*2,one.sampleRate);
+  two.copyToChannel(one.getChannelData(0),0);two.copyToChannel(one.getChannelData(0),0,one.length);
+  c.bufId=uid('buf');audioBuffers.set(c.bufId,two);c.peaks=computePeaks(two,48);pushHist();renderStudio()};
+
+/* Rekam sambil dengar track lain (pakai headphone) */
+const baseRec=startVoiceRecord,baseStop=stopVoiceRecord,baseAdd=addDecodedClip;let recording=false;
+startVoiceRecord=async()=>{recBar=state.playhead;await baseRec();if(state.isRecording){recording=true;state.playhead=recBar;togglePlay()}};
+stopVoiceRecord=()=>{baseStop();if(recording){stopPlay()}};
+addDecodedClip=(b,n)=>{if(recording){state.playhead=recBar;recording=false}baseAdd(b,n)};
+
+/* Geser halus: playhead diikuti, loop, berhenti di akhir */
+const baseHead=updatePlayheadDOM;
+updatePlayheadDOM=()=>{baseHead();if(!state.isPlaying)return;const sc=$('tl-scroll'),p=getProj();
+  sc.scrollLeft=Math.max(0,state.playhead*state.zoom-sc.clientWidth*.35);
+  const end=Math.max(0,...p.tracks.flatMap(t=>t.clips.map(c=>c.start+c.len)));
+  if(end&&!state.isRecording&&state.playhead>=end&&playStartBar<end){stopPlay();if(loopOn){state.playhead=0;setTimeout(togglePlay,50)}}};
+const baseRew=rewind;rewind=()=>{baseRew();$('tl-scroll').scrollLeft=0;state.playhead=0;baseHead()};
+const baseUp=onDragUp;window.addEventListener('pointercancel',()=>baseUp());
+
+/* Fitur baru */
+function sheet(title,items){$('x-sheet')?.remove();const w=document.createElement('div');w.id='x-sheet';w.className='backdrop';
+  const box=document.createElement('div');box.id='x-box';const h=document.createElement('h3');h.textContent=title;h.style.margin=0;box.append(h);
+  items.forEach(([label,fn,keep])=>{if(label instanceof Node)return box.append(label);const b=document.createElement('button');b.className='btn-soft';b.style.padding='12px';b.textContent=label;b.onclick=()=>{if(!keep)w.remove();fn(b)};box.append(b)});
+  w.onclick=e=>{if(e.target===w)w.remove()};w.append(box);document.body.append(w)}
+const field=v=>{const i=document.createElement('input');i.value=v;return i};
+function drums(){const g=[steps([0,8]),steps([4,12]),steps([0,4,8,12])],wrap=document.createElement('div');wrap.style.cssText='overflow-x:auto;display:grid;gap:4px';
+  ['Kick','Snare','Hat'].forEach((n,r)=>{const row=document.createElement('div');row.className='x-row';row.append(n);
+    g[r].forEach((on,s)=>{const b=document.createElement('button');b.className=on?'on':'';b.setAttribute('aria-label',n+' '+(s+1));b.onclick=()=>b.classList.toggle('on',g[r][s]=!g[r][s]);row.append(b)});wrap.append(row)});
+  sheet('Drum machine',[[wrap],['Dengarkan',()=>{const c=getAudio(),s=c.createBufferSource();s.buffer=beatBuf(getProj(),g);s.connect(c.destination);s.start()},true],
+    ['Masukkan ke timeline',()=>{addTrack('drum');const b=beatBuf(getProj(),g);baseAdd(b,'Beat')}]])}
+function tools(){const p=getProj(),t=getTrack(),nm=field(p.name);
+  const list=[[nm],['Ganti nama proyek',()=>{p.name=nm.value.trim()||p.name;pushHist();renderStudio()}],
+    [loopOn?'Loop: aktif':'Loop: mati',()=>{loopOn=!loopOn;toast(loopOn?'Loop aktif':'Loop mati')}],['Drum machine',drums]];
+  if(t){const tn=field(t.name);list.push([tn],['Ganti nama track',()=>{t.name=tn.value.trim()||t.name;pushHist();renderStudio()}],
+    ['Duplikat track',()=>{const c=JSON.parse(JSON.stringify(t));c.id=uid('t');c.name+=' salinan';c.clips.forEach(x=>x.id=uid('c'));p.tracks.push(c);pushHist();renderStudio()}],
+    ['Hapus track (bisa di-undo)',()=>{p.tracks=p.tracks.filter(x=>x.id!==t.id);state.selTrackId=state.selClipId=null;pushHist();renderStudio()}])}
+  list.push(['Hapus proyek',()=>sheet('Hapus "'+p.name+'" permanen?',[['Batal',()=>{}],['Ya, hapus',()=>{stopPlay();state.projects=state.projects.filter(x=>x.id!==p.id);saveAll();showScreen('library')}]])]);
+  sheet('Alat studio',list)}
+const fab=document.createElement('button');fab.id='x-fab';fab.textContent='✿';fab.setAttribute('aria-label','Alat studio');fab.onclick=tools;$('btn-sounds-shortcut').parentElement.append(fab);
+})();
+</script>
+<style id="skin-pesan">
+:root{--canvas:#C4DAFA;--surface:#fff;--surface-2:#F4F8FF;--glass:rgba(255,255,255,.95);--text:#111;--text-2:#444;--text-3:#777;--border:#A9C4F0;--glass-border:#222;--accent:#2E9E12;--accent-hover:#247D0E;--accent-soft:#E3FFD6;--rec:#E81E1E;--shadow:0 4px 10px rgba(30,60,120,.22);--stars:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2744%27%20height%3D%2730%27%3E%3Cpath%20d%3D%27M22%203l3.5%208%208.5.8-6.5%205.7%202%208.5-7.5-4.6-7.5%204.6%202-8.5-6.5-5.7%208.5-.8z%27%20fill%3D%27%23CFE6FF%27%20stroke%3D%27%23222%27%20stroke-width%3D%271%27/%3E%3C/svg%3E")}
+body.dark{--canvas:#1C2C4E;--surface:#232B3D;--surface-2:#2C364C;--glass:rgba(35,43,61,.95);--text:#fff;--text-2:#D5DEF0;--text-3:#9FAAC4;--border:#465A86;--glass-border:#C9D5F0;--accent:#8BEA63;--accent-hover:#6FD546;--accent-soft:#29481F}
+body{background-color:var(--canvas);background-image:conic-gradient(rgba(70,130,225,.28) 25%,transparent 0 50%,rgba(70,130,225,.28) 0 75%,transparent 0);background-size:96px 96px}
+h1,h2,h3,#proj-title,#timecode,button,.x-row{font-family:'Red Hat Display',system-ui,sans-serif}
+.lib-header,.studio-top{background:linear-gradient(#FFF97A,#FFFDE0)!important;color:#111;box-shadow:0 3px 10px rgba(0,0,0,.14);--text:#111;--text-2:#333;--surface:#fff;--surface-2:#fff;--accent-soft:#D9FFC7}
+.icon-btn{border-radius:50%;background:#fff;color:#111;border:2px solid #111}
+.btn-primary,.btn-soft,.seg-btn.active{border-radius:999px;border:1px solid rgba(0,0,0,.35);background:linear-gradient(#fff,#86F24F);color:#111;font-weight:700;box-shadow:var(--shadow)}
+.btn-soft:not(.active){background:linear-gradient(#fff,#FFF36B)}
+.track-head .btn-soft,.fx-card .btn-soft[style*="rec"]{background:linear-gradient(#fff,#FF8A8A);color:#111!important}
+.proj-card{border:2px solid #111;border-radius:22px;box-shadow:var(--shadow);background:var(--surface)}
+.proj-thumb{border:1px solid #111;border-radius:14px;background:linear-gradient(#fff,#FFC1EA)!important}
+.proj-card:nth-child(3n+2) .proj-thumb{background:linear-gradient(#fff,#A8F58A)!important}
+.proj-card:nth-child(3n) .proj-thumb{background:linear-gradient(#fff,#FFF36B)!important}
+.sheet{border:2px solid #111;border-radius:28px 28px 0 0}
+.sheet-head{background:linear-gradient(#FFF97A,#FFFDE0);color:#111;border-radius:26px 26px 0 0}
+#x-box{border-color:#111}
+#x-fab{border-radius:50%;background:#fff;color:var(--rec);border:2px solid #111}
+.clip{border:1px solid #111;background-image:linear-gradient(rgba(255,255,255,.45),transparent 60%)}
+.lib-header{height:92px!important;padding-bottom:30px!important;background:var(--stars) bottom/44px 30px repeat-x,linear-gradient(#FFF97A,#FFFDE0)!important}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Jacquard+12&family=Lobster&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+<style id="skin-phoning">
+body,button,input,select,textarea,h1,h2,h3,.x-row{font-family:Arimo,Helvetica,Arial,sans-serif!important}
+:root{--canvas:#FFFEF0;--text-2:#222;--text-3:#444;--border:#B8B8A0}
+body.dark{--canvas:#15160F;--text-2:#EEE;--text-3:#CCC;--border:#66684E}
+body{background:linear-gradient(#FFFF9A,var(--canvas) 35%,var(--canvas) 85%,#FFFF9A)!important}
+body.dark{background:var(--canvas)!important}
+.lib-header>:first-child{font-family:Lobster,cursive!important;font-size:30px!important}
+.lib-header>:first-child::first-letter,#lib-empty>*:first-child::first-letter{font-family:'Jacquard 12',serif;font-size:1.4em}
+.lib-header~* h2,.lib-header~* h1,#lib-grid~*,#lib-empty>*:first-child{font-family:'Pixelify Sans',sans-serif!important}
+#timecode,#set-bpm-val{font-family:'Pixelify Sans',sans-serif!important}
+.btn-primary,.btn-soft,.seg-btn.active{color:#111!important;text-shadow:none;border:1.5px solid #111!important}
+.studio-top{height:auto!important;flex-wrap:wrap!important;row-gap:8px;padding-top:max(8px,env(safe-area-inset-top))!important;padding-bottom:8px!important}
+.studio-top .seg-switch{order:9;width:100%;display:flex}
+.studio-top .seg-switch>*{flex:1}
+#proj-title{font-family:Lobster,cursive!important;font-size:19px!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-top>.icon-btn~div:not(.seg-switch),.studio-top>div:has(#proj-title){flex:1;min-width:0}
+#view-settings,#view-lyrics{padding-bottom:110px!important}
+.proj-card,.fx-card:not(.stone),.list-row{background:linear-gradient(#fff,#D9FBB8)!important;border:1.5px solid #111!important;color:#111!important;border-radius:6px 22px 22px 22px!important;--text:#111;--text-2:#222}
+.list-row{margin-bottom:6px}
+[id^="btn-undo"],[id^="btn-redo"]{color:#111}
+body.dark [id^="btn-undo"],body.dark [id^="btn-redo"]{color:#fff}
+</style>
+<style id="skin-liquid">
+/* Porting CSS dari LiquidGlassButton (SwiftUI, Vinkay215): blur tipis, kilau atas, bayang bawah, garis tepi gradien */
+.transport-dock,#x-fab,#btn-sounds-shortcut,.transport-dock button{
+  position:relative;border:0!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 45%,rgba(190,215,255,.3))!important;
+  -webkit-backdrop-filter:blur(7px) saturate(180%);backdrop-filter:blur(7px) saturate(180%);
+  box-shadow:inset 0 3px 5px rgba(255,255,255,.9),inset 0 -3px 6px rgba(0,0,0,.16),0 8px 20px rgba(40,60,110,.25)!important}
+.transport-dock::before,#x-fab::before,#btn-sounds-shortcut::before,.transport-dock button::before{
+  content:"";position:absolute;inset:0;padding:1.5px;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(160deg,rgba(60,80,130,.35),#fff 30%,rgba(60,80,130,.12) 55%,#fff 75%,rgba(60,80,130,.4));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#x-fab,#btn-sounds-shortcut{position:absolute!important;width:52px!important;height:52px!important;border-radius:50%!important;color:#111!important}
+#x-fab{bottom:154px!important;color:#D4145A!important}
+#btn-sounds-shortcut{bottom:94px!important;background:linear-gradient(180deg,rgba(215,255,195,.85),rgba(80,210,40,.6))!important}
+.transport-dock button{width:44px!important;height:44px!important;border-radius:50%!important;display:grid;place-items:center;color:#111}
+.transport-dock .rec-btn{width:52px!important;height:52px!important;color:#fff;background:linear-gradient(180deg,#FF8A8A,#E81E1E 55%,#C80F0F)!important}
+body.dark .transport-dock,body.dark .transport-dock button:not(.rec-btn),body.dark #x-fab{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.05))!important;color:#fff!important}
+.transport-dock button:active,#x-fab:active,#btn-sounds-shortcut:active{transform:scale(1.14)}
+</style>
+<script>
+downloadBlob=async(blob,name)=>{const d=await window.claude?.use('downloads');
+  if(!d)return toast('Unduhan tidak tersedia di tampilan ini');
+  try{await d.save({filename:name,data:blob});toast('File disimpan')}catch(e){toast('Unduhan dibatalkan atau gagal')}};
+</script>
+<script>
+(()=>{
+let hp=false;
+const $=id=>document.getElementById(id);
+const btn=document.createElement('button');btn.className='btn-soft';
+const info=$('vrec-hp-banner').querySelector('span');
+const show=()=>{btn.textContent=hp?'🎧 Pakai headphone':'🔊 Tanpa headphone';btn.classList.toggle('active',hp);
+  info.textContent=hp?'Mode headphone: musik pengiring penuh, Monitor bisa dipakai.':'Tanpa headphone: musik pengiring dikecilkan. Dekatkan HP ke mulut.'};
+btn.onclick=()=>{if(state.isRecording)return toast('Hentikan rekaman dulu');hp=!hp;if(!hp&&state.monitoringOn)baseMon();show()};
+$('vrec-autopitch-btn').parentElement.prepend(btn);
+const baseMon=toggleMonitoring;
+toggleMonitoring=()=>{if(!hp&&!state.monitoringOn)return toast('Monitor butuh headphone agar tidak berdengung');baseMon()};
+const md=navigator.mediaDevices;
+if(md?.getUserMedia){const gum=md.getUserMedia.bind(md);
+  md.getUserMedia=c=>{if(c?.audio&&typeof c.audio==='object')c.audio.echoCancellation=!hp;return gum(c)}}
+const baseSch=scheduleClips;
+scheduleClips=(ctx,p,from)=>baseSch(ctx,state.isRecording&&!hp?{...p,masterVol:(p.masterVol??.9)*.3}:p,from);
+show();
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const hz=n=>440*Math.pow(2,(n-69)/12);
+const TYPES=['midi','bass','guitar','sampler','looper','drum'];
+function tone(c,out,f,wave,t,dur,v){const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();
+  o.type=wave;o.frequency.value=f;lp.frequency.value=Math.min(12000,f*6);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(lp);lp.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.02)}
+function noise(c,out,t,dur,v,f){const b=c.createBuffer(1,c.sampleRate*dur,c.sampleRate),d=b.getChannelData(0);
+  d.forEach((_,i)=>d[i]=(Math.random()*2-1)*(1-i/d.length)**3);const s=c.createBufferSource(),g=c.createGain(),h=c.createBiquadFilter();
+  h.type='highpass';h.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(h);h.connect(g);g.connect(out);s.start(t)}
+const kick=(c,o,t)=>{const s=c.createOscillator(),g=c.createGain();s.frequency.setValueAtTime(150,t);s.frequency.exponentialRampToValueAtTime(45,t+.12);
+  g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);s.connect(g);g.connect(o);s.start(t);s.stop(t+.31)};
+const note=(n,w,d=.6,v=.25)=>(c,o,t)=>tone(c,o,hz(n),w,t,d,v);
+const chord=ns=>(c,o,t)=>ns.forEach((n,i)=>tone(c,o,hz(n),'sawtooth',t+i*.025,1.3,.09));
+const slice=(b,i)=>(c,o,t)=>{const s=c.createBufferSource();s.buffer=b;s.connect(o);s.start(t,i*b.duration/16,b.duration/16)};
+const names=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B','C'];
+const PRE={'Studio Grand':['triangle',1.4,0],'Bright Piano':['sawtooth',.9,0],'Dark Grand':['sine',1.6,-12],'808':['sine',1.2,-36],'Brass':['sawtooth',.5,-12],'Synth Lead':['square',.5,12],'Acid Bass':['sawtooth',.25,-24],'Pad':['triangle',2.5,0]};
+let preset='Studio Grand';
+function pads(type,wave){
+  if(type==='midi'){const [,w,d,o]=PRE[preset];return names.map((n,i)=>[n,note(60+o+i,w,d)])}
+  if(type==='bass')return names.map((n,i)=>[n,note(36+i,'square',.5,.3)]);
+  if(type==='guitar')return[['C',[48,52,55,60,64]],['G',[43,47,50,55,59,67]],['Am',[45,52,57,60,64]],['F',[41,48,53,57,60,65]],['Dm',[50,57,62,65]],['Em',[40,47,52,55,59,64]],['D',[50,57,62,66]],['E',[40,47,52,56,59,64]]].map(([n,a])=>[n,chord(a)]);
+  const kit=[['Kick',kick],['Snare',(c,o,t)=>noise(c,o,t,.2,.5,1200)],['Hat',(c,o,t)=>noise(c,o,t,.06,.3,7000)],['Open hat',(c,o,t)=>noise(c,o,t,.3,.25,6000)],['Clap',(c,o,t)=>[0,.015,.03].forEach(x=>noise(c,o,t+x,.1,.3,1000))],['Tom',note(45,'sine',.3,.6)],['Rim',note(84,'triangle',.05,.3)],['Bel',note(88,'sine',.5,.2)]];
+  return[...kit,...[60,62,64,67,69,72,74,76].map((n,i)=>['Nada '+(i+1),note(n,'triangle')])]}
+function panel(title){$('x-sheet')?.remove();const w=document.createElement('div');w.id='x-sheet';w.className='backdrop';
+  const box=document.createElement('div');box.id='x-box';w.append(box);document.body.append(w);
+  const h=document.createElement('h3');h.textContent=title;h.style.margin=0;box.append(h);
+  const add=(label,fn,parent=box,ev='onclick')=>{const b=document.createElement('button');b.className='btn-soft';b.style.padding='14px 4px';b.textContent=label;b[ev]=()=>fn(b);parent.append(b);return b};
+  const grid=()=>{const g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:8px;touch-action:none';box.append(g);return g};
+  return{w,box,add,grid}}
+async function toClip(events,len,name){const off=new OfflineAudioContext(1,Math.ceil(len*44100),44100);
+  events.forEach(([t,play])=>play(off,off.destination,t));addDecodedClip(await off.startRendering(),name);toast(name+' masuk timeline')}
+function looper(){const p=getProj(),beat=60/(p.bpm||120),ui=panel('Looper (4 bar)');const g=ui.grid();
+  const loop=(n,hits)=>ui.add(n,()=>{const ev=[];for(let bar=0;bar<4;bar++)hits.forEach(([b,play])=>ev.push([(bar*4+b)*beat,play]));ui.w.remove();toClip(ev,16*beat,'Loop '+n)},g);
+  const k=pads('sampler');
+  loop('Beat',[[0,kick],[1,k[1][1]],[2,kick],[3,k[1][1]],...[0,.5,1,1.5,2,2.5,3,3.5].map(b=>[b,k[2][1]])]);
+  loop('Bass',[0,1.5,2,3].map((b,i)=>[b,note([36,36,43,41][i],'square',.4,.3)]));
+  loop('Akor',[[0,chord([60,64,67])],[2,chord([57,60,64])]]);
+  loop('Melodi',[72,76,79,76,74,72,69,67].map((n,i)=>[i/2,note(n,'triangle',.4)]));
+  ui.add('Tutup',()=>ui.w.remove())}
+function play(type,wave='triangle'){const p=getProj();if(!p)return;if(type==='looper')return looper();
+  const title={midi:'Virtual instrument',bass:'Bass',guitar:'Gitar (akor)',sampler:'Sampler 16 pad',drum:'Drum pad'}[type];
+  const ui=panel(title),g=ui.grid();let rec=null,t0=0;
+  const fill=list=>{g.textContent='';list.forEach(([n,fn])=>ui.add(n,()=>{const c=getAudio();fn(c,c.destination,c.currentTime);
+    if(rec){const now=performance.now();if(!rec.length)t0=now;rec.push([(now-t0)/1000,fn])}},g,'onpointerdown'))};
+  fill(pads(type,wave));
+  if(type==='midi'){const sel=document.createElement('select');sel.className='sel-pill';Object.keys(PRE).forEach(k=>sel.add(new Option(k,k,false,k===preset)));
+    sel.onchange=()=>{preset=sel.value;fill(pads(type))};ui.box.insertBefore(sel,g)}
+  if(type==='drum'){const k=pads('sampler');[['Basic',120,[0,8],[4,12],2],['Dark Trap',150,[0,7,10],[8],1],['Classic House',125,[0,4,8,12],[4,12],4],['Break Beat',130,[0,3,10],[4,12],2],['Lofi Jam',85,[0,9],[4,12],2]].forEach(([n,bpm,a,b,h])=>ui.add('Beat: '+n+' ('+bpm+' BPM)',()=>{
+    p.bpm=bpm;saveAll();syncSettingsUI();const st=15/bpm,ev=[];a.forEach(i=>ev.push([i*st,k[0][1]]));b.forEach(i=>ev.push([i*st,k[1][1]]));for(let i=0;i<16;i+=h===4?4:h)ev.push([(i+(h===4?2:0))*st,k[2][1]]);ui.w.remove();toClip(ev,16*st,n)}))}
+  if(type==='sampler')ui.add('Potong suara rekamanku jadi 16 pad',()=>{const b=audioBuffers.get(getClip()?.clip.bufId)||[...audioBuffers.values()].at(-1);
+    if(!b)return toast('Rekam atau impor audio dulu');fill([...Array(16)].map((_,i)=>['Iris '+(i+1),slice(b,i)]))});
+  ui.add('● Rekam permainan',b=>{if(!rec){rec=[];b.textContent='■ Selesai, masukkan ke timeline';return}
+    if(!rec.length){rec=null;b.textContent='● Rekam permainan';return toast('Belum ada nada yang ditekan')}
+    const beat=60/(p.bpm||120),step=beat/4,ev=p.quantizeMidi?rec.map(([t,f])=>[Math.round(t/step)*step,f]):rec;
+    const len=Math.ceil((ev.at(-1)[0]+1)/(beat*4))*beat*4;ui.w.remove();toClip(ev,len,title)});
+  ui.add('Tutup',()=>ui.w.remove())}
+const base=addTrack;
+addTrack=(type,o)=>{const fromMenu=!$('modal-add-track').classList.contains('hidden');base(type,o);if(fromMenu&&TYPES.includes(type))play(type)};
+const b=document.createElement('button');b.id='x-play';b.textContent='🎹';b.setAttribute('aria-label','Mainkan instrumen');
+b.style.cssText='position:absolute;right:14px;bottom:214px;z-index:25;width:52px;height:52px;border-radius:50%;background:#fff;border:2px solid #111;font-size:22px';
+b.onclick=()=>{const t=getTrack();play(t&&TYPES.includes(t.type)?t.type:'midi')};$('btn-sounds-shortcut').parentElement.append(b);
+})();
+</script>
+<script>
+(()=>{
+/* Gelombang rekaman berjalan + garis nada */
+let trail=[];const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+function pitch(){if(!state.isRecording||!vrecAnalyser)return 0;if(vrecAnalyser.fftSize<2048){vrecAnalyser.fftSize=2048;return 0}
+  const d=new Float32Array(2048);vrecAnalyser.getFloatTimeDomainData(d);if(Math.hypot(...d)/45<.015)return 0;
+  const sr=audioCtx.sampleRate,lo=sr/1000|0,hi=Math.min(1023,sr/70|0),c=[];let max=0;
+  for(let l=lo;l<=hi;l++){let s=0,a=0,b=0;for(let i=0;i<1024;i++){s+=d[i]*d[i+l];a+=d[i]*d[i];b+=d[i+l]*d[i+l]}c[l]=s/Math.sqrt(a*b||1);if(c[l]>max)max=c[l]}
+  if(max<.8)return 0;let l=lo;while(l<hi&&c[l]<max*.92)l++;while(c[l+1]>c[l])l++;return sr/l}
+drawVrecCanvas=()=>{const c=document.getElementById('vrec-canvas');if(!c)return;const x=c.getContext('2d'),W=c.width=c.clientWidth||320,H=c.height=c.clientHeight||400,mid=W/2;
+  if(vrecBars.length<trail.length)trail=[];if(vrecBars.length>trail.length)trail.push(pitch());
+  const n=Math.min(vrecBars.length,Math.floor(mid/3)),first=vrecBars.length-n;
+  x.fillStyle='rgba(232,30,30,.14)';x.fillRect(mid-n*3,H*.08,n*3,H*.84);
+  let last=0;for(let i=0;i<n;i++){const px=mid-(n-i)*3,h=Math.max(2,vrecBars[first+i]*H*.4),f=trail[first+i];
+    x.fillStyle='#E81E1E';x.fillRect(px,H/2-h/2,2,h);
+    if(f){const m=69+12*Math.log2(f/440);last=Math.round(m);x.fillStyle='#2E9E12';x.beginPath();x.arc(px,H*.92-(Math.max(40,Math.min(84,m))-40)/44*H*.84,3,0,7);x.fill()}}
+  x.fillStyle=getComputedStyle(document.body).color;x.font='bold 28px Arimo,sans-serif';
+  if(last)x.fillText(NN[((last%12)+12)%12]+(Math.floor(last/12)-1),mid+14,36)};
+
+/* FX lebih detail */
+const def=id=>FX_CATALOG.find(f=>f.id===id),P=(k,l,min,max,step,v,u)=>({k,l,min,max,step,v,u});
+def('filter_echo').params=[P('mix','Mix',0,100,1,40,'%'),P('time','Time',.08,.8,.01,.25,'s'),P('fb','Feedback',0,85,1,24,'%'),P('cut','Cutoff',500,12000,100,12000,'Hz')];
+def('eq3m').params=[P('low','Low',-12,12,.5,0,'dB'),P('mid','Mid',-12,12,.5,0,'dB'),P('high','High',-12,12,.5,0,'dB'),P('sweep','Mid Sweep',200,6000,50,1200,'Hz')];
+const bands=[100,200,400,800,1600,3200];
+def('graphic_eq').params=bands.map(f=>P('b'+f,f+' Hz',-12,12,.5,0,'dB'));
+const fill=t=>(t?.effects||[]).forEach(e=>def(e.id)?.params.forEach(p=>{e.params[p.k]??=p.v}));
+const sheetBase=openFxSheet;openFxSheet=id=>{fill(getTrack(id||state.selTrackId));sheetBase(id)};
+const mine=['filter_echo','eq3m','graphic_eq'],chain=connectFxChain;
+connectFxChain=(ctx,input,t)=>{fill(t);let n=ctx.createGain();input.connect(n);
+  const eq=(type,f,g)=>{const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;b.gain.value=g;n.connect(b);n=b};
+  t.effects.filter(e=>e.enabled!==false&&mine.includes(e.id)).forEach(e=>{const p=e.params;
+    if(e.id==='eq3m'){eq('lowshelf',180,p.low);eq('peaking',p.sweep,p.mid);eq('highshelf',4500,p.high)}
+    else if(e.id==='graphic_eq')bands.forEach(f=>eq('peaking',f,p['b'+f]));
+    else{const out=ctx.createGain(),d=ctx.createDelay(1),lp=ctx.createBiquadFilter(),fb=ctx.createGain(),w=ctx.createGain();
+      d.delayTime.value=p.time;lp.frequency.value=p.cut;fb.gain.value=p.fb/100;w.gain.value=p.mix/100;
+      n.connect(out);n.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(w);w.connect(out);n=out}});
+  return chain(ctx,n,{...t,effects:t.effects.filter(e=>!mine.includes(e.id))})};
+})();
+</script>
+<style>#tl-canvas{margin-left:var(--mid,0px)}
+.playhead{pointer-events:none;background:#E81E1E}
+.playhead .grab{position:absolute;top:0;bottom:0;left:-13px;width:28px;pointer-events:auto;touch-action:none;cursor:ew-resize}
+.playhead .grab::before,.playhead .grab::after{content:"";position:absolute;left:6px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #E81E1E;box-sizing:border-box}
+.playhead .grab::before{top:26px}.playhead .grab::after{bottom:0}</style>
+<script>
+(()=>{
+const sc=document.getElementById('tl-scroll'),head=document.getElementById('playhead'),cv=document.getElementById('tl-canvas');
+const grab=document.createElement('div');grab.className='grab';grab.setAttribute('aria-label','Geser tiang');head.append(grab);
+const mid=()=>cv.style.setProperty('--mid',Math.round(sc.clientWidth*.35)+'px');
+new ResizeObserver(mid).observe(sc);
+const x=()=>state.playhead*state.zoom;
+let drag=false;
+sc.addEventListener('scroll',()=>{if(!state.isPlaying&&!drag){state.playhead=sc.scrollLeft/state.zoom;updatePlayheadDOM()}},{passive:true});
+const base=updatePlayheadDOM;
+updatePlayheadDOM=()=>{base();if(state.isPlaying)sc.scrollLeft=x()};
+grab.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(state.isPlaying)stopPlay();drag=true;grab.setPointerCapture(e.pointerId)};
+grab.onpointermove=e=>{if(!drag)return;const r=sc.getBoundingClientRect();
+  if(e.clientX>r.right-30)sc.scrollLeft+=10;else if(e.clientX<r.left+30)sc.scrollLeft-=10;
+  state.playhead=Math.max(0,(e.clientX-cv.getBoundingClientRect().left)/state.zoom);base()};
+grab.onpointerup=grab.onpointercancel=()=>{if(!drag)return;const bar=state.playhead;sc.scrollTo({left:x(),behavior:'smooth'});
+  setTimeout(()=>{drag=false;state.playhead=bar;base()},450)};
+grab.onclick=e=>e.stopPropagation();
+})();
+</script>
+<script>
+(()=>{
+/* Unduhan jalan di GitHub Pages maupun di artifact */
+downloadBlob=async(blob,name)=>{try{const d=await window.claude?.use('downloads');
+  if(d)await d.save({filename:name,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}}
+  catch(e){toast('Unduhan dibatalkan atau gagal')}};
+/* Nama tidak boleh menyisipkan HTML */
+const push=pushHist;pushHist=()=>{const p=getProj();if(p){const c=s=>String(s).replace(/[<>"]/g,'');p.name=c(p.name);p.tracks.forEach(t=>{t.name=c(t.name);t.clips.forEach(k=>k.name=c(k.name))})}push()};
+/* Count In */
+const rec=startVoiceRecord;let counting=false;
+startVoiceRecord=async()=>{if(counting||state.isRecording)return;const p=getProj(),bars=p?.countIn||0;
+  if(bars){counting=true;stopPlay();const c=getAudio(),beat=60/(p.bpm||120);
+    for(let i=0;i<bars*4;i++){const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*beat;o.frequency.value=i%4?1000:1500;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.06)}
+    toast('Hitungan '+bars+' bar...');await new Promise(r=>setTimeout(r,bars*4*beat*1000));counting=false;
+    if(document.getElementById('screen-studio').classList.contains('hidden'))return}
+  await rec()};
+/* AutoPitch sederhana: geser nada rekaman ke semitone terdekat */
+function detect(d,at,sr){let best=0,lag=0;const lo=sr/800|0,hi=sr/80|0,c=[];
+  for(let l=lo;l<=hi;l++){let s=0,a=0,b=0;for(let i=0;i<1024;i+=2){const x=d[at+i]||0,y=d[at+i+l]||0;s+=x*y;a+=x*x;b+=y*y}c[l]=s/Math.sqrt(a*b||1);if(c[l]>best)best=c[l]}
+  if(best<.8)return 0;for(let l=lo;l<=hi;l++)if(c[l]>best*.92){while(c[l+1]>c[l])l++;lag=l;break}return lag?sr/lag:0}
+function tune(buf){const d=buf.getChannelData(0),sr=buf.sampleRate,N=2048,H=N/4,out=getAudio().createBuffer(1,buf.length,sr),o=out.getChannelData(0);
+  for(let at=-N+H;at<d.length;at+=H){const f=detect(d,Math.max(0,at),sr);let r=1;
+    if(f){const m=69+12*Math.log2(f/440);r=Math.pow(2,(Math.round(m)-m)/12)}
+    for(let i=0;i<N;i++){const j=at+i;if(j<0||j>=d.length)continue;const p=at+N/2+(i-N/2)*r,k=Math.floor(p),v=(d[k]||0)+((d[k+1]||0)-(d[k]||0))*(p-k);
+      o[j]+=v*(.5-.5*Math.cos(2*Math.PI*i/N))*.5}}
+  return out}
+const add=addDecodedClip;
+addDecodedClip=(b,n)=>{if(state.autoPitchOn&&n==='Rekaman Vokal'){b=tune(b);n='Vokal AutoPitch'}add(b,n)};
 })();
 </script>
 </body>
